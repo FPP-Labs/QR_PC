@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=QR PC
+Comment=Read QR codes from screenshots
+Comment[ru]=Распознавание QR-кодов на скриншотах
+Exec=qr-pc %f
+Icon=qr-pc
+StartupWMClass=io.github.fpplabs.QrPc
+Terminal=false
+Categories=Graphics;Utility;
+Keywords=QR;Barcode;Screenshot;
+Keywords[ru]=QR;Штрихкод;Скриншот;
+MimeType=image/png;image/jpeg;image/webp;image/avif;image/heic;image/bmp;image/gif;image/tiff;

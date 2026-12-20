@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <g fill="#222222">
+    <!-- Top-left finder (pure filled evenodd path so GTK4 symbolic recoloring keeps hollow center) -->
+    <path fill-rule="evenodd" d="M 1.8 1 H 5.2 A 0.8 0.8 0 0 1 6 1.8 V 5.2 A 0.8 0.8 0 0 1 5.2 6 H 1.8 A 0.8 0.8 0 0 1 1 5.2 V 1.8 A 0.8 0.8 0 0 1 1.8 1 Z M 2.3 2.3 V 4.7 H 4.7 V 2.3 Z"/>
+    <rect x="3" y="3" width="1" height="1" rx="0.2"/>
+
+    <!-- Top-right finder -->
+    <path fill-rule="evenodd" d="M 10.8 1 H 14.2 A 0.8 0.8 0 0 1 15 1.8 V 5.2 A 0.8 0.8 0 0 1 14.2 6 H 10.8 A 0.8 0.8 0 0 1 10 5.2 V 1.8 A 0.8 0.8 0 0 1 10.8 1 Z M 11.3 2.3 V 4.7 H 13.7 V 2.3 Z"/>
+    <rect x="12" y="3" width="1" height="1" rx="0.2"/>
+
+    <!-- Bottom-left finder -->
+    <path fill-rule="evenodd" d="M 1.8 10 H 5.2 A 0.8 0.8 0 0 1 6 10.8 V 14.2 A 0.8 0.8 0 0 1 5.2 15 H 1.8 A 0.8 0.8 0 0 1 1 14.2 V 10.8 A 0.8 0.8 0 0 1 1.8 10 Z M 2.3 11.3 V 13.7 H 4.7 V 11.3 Z"/>
+    <rect x="3" y="12" width="1" height="1" rx="0.2"/>
+
+    <!-- Timing & data modules -->
+    <rect x="7.25" y="1.25" width="1.5" height="1.5" rx="0.35"/>
+    <rect x="7.25" y="4.25" width="1.5" height="1.5" rx="0.35"/>
+    <rect x="1.25" y="7.25" width="1.5" height="1.5" rx="0.35"/>
+    <rect x="4.25" y="7.25" width="1.5" height="1.5" rx="0.35"/>
+    <rect x="7.25" y="7.25" width="1.5" height="1.5" rx="0.35"/>
+    <rect x="10.25" y="7.25" width="1.5" height="1.5" rx="0.35"/>
+    <rect x="13.25" y="7.25" width="1.5" height="1.5" rx="0.35"/>
+    <rect x="7.25" y="10.25" width="1.5" height="1.5" rx="0.35"/>
+    <rect x="10.25" y="10.25" width="1.5" height="1.5" rx="0.35"/>
+    <rect x="7.25" y="13.25" width="1.5" height="1.5" rx="0.35"/>
+    <rect x="13.25" y="10.25" width="1.5" height="1.5" rx="0.35"/>
+    <rect x="13.25" y="13.25" width="1.5" height="1.5" rx="0.35"/>
+    <rect x="10.25" y="13.25" width="1.5" height="1.5" rx="0.35"/>
+  </g>
+</svg>
