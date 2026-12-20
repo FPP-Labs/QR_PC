@@ -1,13 +1,13 @@
 [Desktop Entry]
 Type=Application
 Name=QR PC
-Comment=Read QR codes from screenshots
-Comment[ru]=Распознавание QR-кодов на скриншотах
+Comment=Scan and create QR codes in GNOME style
+Comment[ru]=Сканирование и создание QR-кодов в стиле GNOME
 Exec=qr-pc %f
 Icon=qr-pc
 StartupWMClass=io.github.fpplabs.QrPc
 Terminal=false
 Categories=Graphics;Utility;
-Keywords=QR;Barcode;Screenshot;
-Keywords[ru]=QR;Штрихкод;Скриншот;
+Keywords=QR;Barcode;Screenshot;Generator;WiFi;
+Keywords[ru]=QR;Штрихкод;Скриншот;Генератор;Камера;Wi-Fi;
 MimeType=image/png;image/jpeg;image/webp;image/avif;image/heic;image/bmp;image/gif;image/tiff;

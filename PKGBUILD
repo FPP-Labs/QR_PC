@@ -1,14 +1,24 @@
 pkgname=qr-pc
 pkgver=1.0.0
 pkgrel=1
-pkgdesc='Read QR codes from screenshots with a GNOME Libadwaita interface'
+pkgdesc='Scan and create QR codes with a GNOME Libadwaita interface'
 arch=('any')
 url='https://github.com/FPP-Labs/QR_PC'
 depends=('python' 'python-gobject' 'python-cairo' 'gtk4' 'libadwaita' 'zxing-cpp>=3.1')
+optdepends=(
+    'libportal-gtk4: interactive screen capture via xdg-desktop-portal'
+    'gstreamer: live webcam QR scanning'
+    'gst-plugins-base: live webcam QR scanning'
+    'gst-plugins-good: live webcam QR scanning'
+    'grim: fallback Wayland screen capture'
+    'slurp: fallback Wayland region selection'
+)
 source=(
     'qr_pc.py'
     'scan_view.py'
     'scanner.py'
+    'generator.py'
+    'capture.py'
     'style.py'
     'qr-pc.desktop'
     'qr-pc.png'
@@ -16,11 +26,13 @@ source=(
     'qr-pc-symbolic.svg'
 )
 sha256sums=(
-    'd6ec0e01eb6b4f9646b35509d6352e03b7c225c209bf76499fd545c222bb0b02'
+    'c420e8ef45d146f2fa1dcef416c209329e330b9453f27fe879e6d4db85c66d40'
     '142cfad4fa89c7165d0d93668e3b0dc3e7512190fefbb8235589639b09c1ce0f'
-    'ed1725c88b5c45d6c5964ca55f395ac4774e82b239dd0cddbc371b557a4b36ba'
-    'fde96b431cad88545f35b502d33bcf94aebc69821f7961fdc1d8e80f009085fa'
-    'cb2ee0bbcc4c3f0e105bf31725f1c9c0f18b80e1c33706b91929feb1a6c547df'
+    '4b8ed71c780f7051769ffab0a3ebad08274197624a54a0dc70e5918e1486099e'
+    'b4df0bd9c5992367970c77a155e5527ffccdf81015faac205e0d9f42ece8fd18'
+    '739d6025618a76258eeb49792c9a55a2ea93514778855f8a34f072e1cf5e8e38'
+    'b3bd12ded8117ca2b4c044d67da5b0786b611e7d2efb71a61b0c9c57bb2ca7c4'
+    'b7e9c4df05a6658880afecde46a92034a95a01dbad6f544ebb454b9b9fad8325'
     'd8c37aa2acc947b530dd26eb7a962c922f47ccc1bc70afb4e155de7f9229f7fe'
     'baf179c5e47d582b6c3b2a17bacd96f7735cdd90149e33fe3b165f24b6af8905'
     '081c9fadad14eccbaf3769be1a9ce9510fdd8aecfafba640fb826a8bf9785971'
@@ -28,7 +40,7 @@ sha256sums=(
 
 package() {
     install -Dm755 qr_pc.py "$pkgdir/usr/share/qr-pc/qr_pc.py"
-    install -Dm644 -t "$pkgdir/usr/share/qr-pc" scan_view.py scanner.py style.py qr-pc.png qr-pc.svg qr-pc-symbolic.svg
+    install -Dm644 -t "$pkgdir/usr/share/qr-pc" scan_view.py scanner.py generator.py capture.py style.py qr-pc.png qr-pc.svg qr-pc-symbolic.svg
     install -Dm644 qr-pc.desktop "$pkgdir/usr/share/applications/qr-pc.desktop"
     install -Dm644 qr-pc.png "$pkgdir/usr/share/icons/hicolor/128x128/apps/qr-pc.png"
     install -Dm644 qr-pc.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/qr-pc.svg"

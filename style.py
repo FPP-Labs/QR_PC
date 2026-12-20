@@ -28,4 +28,38 @@ textview.result-textview text {
     font-family: "Adwaita Mono", "JetBrains Mono", monospace;
     font-size: 13px;
 }
+
+textview.gen-textview,
+textview.gen-textview text {
+    background-color: transparent;
+    color: var(--view-fg-color);
+    font-size: 14px;
+}
+
+.gen-placeholder {
+    color: color-mix(in srgb, var(--view-fg-color) 45%, transparent);
+    font-size: 14px;
+}
+
+.qr-preview-card {
+    padding: 20px;
+}
+
+.qr-paper {
+    background-color: #ffffff;
+    border-radius: 14px;
+    padding: 10px;
+    margin: 8px;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+.qr-empty-box {
+    min-width: 220px;
+    min-height: 220px;
+    border-radius: 14px;
+    margin: 8px;
+    border: 1px dashed var(--card-shade-color);
+    padding: 18px;
+}
 """

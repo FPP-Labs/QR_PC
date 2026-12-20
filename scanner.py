@@ -39,6 +39,16 @@ class Result:
             return ""
         return urlsplit(url).hostname or ""
 
+    @property
+    def wifi_ssid(self) -> str:
+        text = self.text.strip()
+        if not text.upper().startswith("WIFI:"):
+            return ""
+        match = re.search(r"(?:^|[;:])S:((?:\\.|[^;])*)", text[5:])
+        if not match:
+            return ""
+        return re.sub(r"\\(.)", r"\1", match.group(1))
+
 
 def _load_pixbuf(source: str | Path | Gdk.Texture | bytes) -> GdkPixbuf.Pixbuf:
     try:
