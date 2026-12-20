@@ -13,7 +13,19 @@ gi.require_version("Gtk", "4.0")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 
 from capture import CameraScanner, capture_screen_async
-from generator import EC_LEVELS, build_wifi_payload, export_qr_file, generate_qr_async
+from favicon import extract_domain, fetch_favicon_async, load_logo_file
+from generator import (
+    COLOR_THEMES,
+    EC_LEVELS,
+    EYE_STYLES,
+    FRAME_STYLES,
+    LABELED_FRAMES,
+    MODULE_STYLES,
+    QrStyle,
+    build_wifi_payload,
+    export_qr_file,
+    generate_qr_async,
+)
 from scan_view import ScanView
 from scanner import Result, start_scan_async
 from style import STYLE
@@ -24,6 +36,19 @@ APP_VERSION = "1.0.0"
 MIN_SCAN_MS = 750
 
 WIFI_SECURITIES = ("WPA", "WEP", "nopass")
+
+
+def _rgba_to_hex(rgba: Gdk.RGBA) -> str:
+    r = max(0, min(255, round(rgba.red * 255)))
+    g = max(0, min(255, round(rgba.green * 255)))
+    b = max(0, min(255, round(rgba.blue * 255)))
+    return f"#{r:02x}{g:02x}{b:02x}"
+
+
+def _hex_to_rgba(color: str) -> Gdk.RGBA:
+    rgba = Gdk.RGBA()
+    rgba.parse(color)
+    return rgba
 
 
 def _plural_chars(count: int) -> str:
@@ -46,6 +71,12 @@ class Window(Adw.ApplicationWindow):
         self._gen_debounce_id = 0
         self._gen_png_bytes: bytes | None = None
         self._gen_payload = ""
+
+        self._favicon_debounce_id = 0
+        self._favicon_domain = ""
+        self._favicon_png: bytes | None = None
+        self._custom_logo_png: bytes | None = None
+        self._custom_logo_name = ""
 
         self.camera = CameraScanner(
             on_frame=self._on_camera_frame,
@@ -394,16 +425,18 @@ class Window(Adw.ApplicationWindow):
         empty_box.append(empty_inner)
         self.qr_preview_stack.add_named(empty_box, "empty")
 
-        paper = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        paper.add_css_class("qr-paper")
-        paper.set_halign(Gtk.Align.CENTER)
-        paper.set_valign(Gtk.Align.CENTER)
+        stage = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        stage.add_css_class("qr-stage")
+        stage.set_overflow(Gtk.Overflow.HIDDEN)
+        stage.set_halign(Gtk.Align.CENTER)
+        stage.set_valign(Gtk.Align.CENTER)
+        stage.set_vexpand(False)
         self.qr_picture = Gtk.Picture()
-        self.qr_picture.set_size_request(220, 220)
+        self.qr_picture.set_size_request(240, 240)
         self.qr_picture.set_can_shrink(True)
         self.qr_picture.set_content_fit(Gtk.ContentFit.CONTAIN)
-        paper.append(self.qr_picture)
-        self.qr_preview_stack.add_named(paper, "ready")
+        stage.append(self.qr_picture)
+        self.qr_preview_stack.add_named(stage, "ready")
         self.qr_preview_stack.set_visible_child_name("empty")
 
         preview_card.append(self.qr_preview_stack)
@@ -518,6 +551,117 @@ class Window(Adw.ApplicationWindow):
         input_group.add(self.wifi_hidden_row)
 
         body.append(input_group)
+
+        # Appearance group.
+        style_group = Adw.PreferencesGroup(title="Appearance")
+
+        self.module_row = Adw.ComboRow(
+            title="Module Style",
+            subtitle="Shape of the inner QR bars and dots",
+            model=Gtk.StringList.new([label for _id, label in MODULE_STYLES]),
+        )
+        self.module_row.connect("notify::selected", self._on_style_changed)
+        style_group.add(self.module_row)
+
+        self.eye_row = Adw.ComboRow(
+            title="Corner Eyes",
+            subtitle="Style of the three corner finder patterns",
+            model=Gtk.StringList.new([label for _id, label in EYE_STYLES]),
+        )
+        self.eye_row.connect("notify::selected", self._on_style_changed)
+        style_group.add(self.eye_row)
+
+        self.frame_row = Adw.ComboRow(
+            title="Frame",
+            model=Gtk.StringList.new([label for _id, label in FRAME_STYLES]),
+        )
+        self.frame_row.connect("notify::selected", self._on_frame_changed)
+        style_group.add(self.frame_row)
+
+        self.frame_text_row = Adw.EntryRow(title="Frame Label")
+        self.frame_text_row.set_text("SCAN ME")
+        self.frame_text_row.set_visible(False)
+        self.frame_text_row.connect("changed", self._on_style_changed)
+        style_group.add(self.frame_text_row)
+
+        self.theme_row = Adw.ComboRow(
+            title="Color Theme",
+            model=Gtk.StringList.new([item[1] for item in COLOR_THEMES]),
+        )
+        self.theme_row.connect("notify::selected", self._on_theme_changed)
+        style_group.add(self.theme_row)
+
+        color_dialog = Gtk.ColorDialog(with_alpha=False)
+
+        self.fg_color_btn = Gtk.ColorDialogButton(dialog=color_dialog, rgba=_hex_to_rgba("#111111"))
+        self.fg_color_btn.set_valign(Gtk.Align.CENTER)
+        self.fg_color_btn.connect("notify::rgba", self._on_style_changed)
+        self.fg_color_row = Adw.ActionRow(title="Foreground Color")
+        self.fg_color_row.add_suffix(self.fg_color_btn)
+        self.fg_color_row.set_visible(False)
+        style_group.add(self.fg_color_row)
+
+        self.eye_color_btn = Gtk.ColorDialogButton(dialog=color_dialog, rgba=_hex_to_rgba("#3584e4"))
+        self.eye_color_btn.set_valign(Gtk.Align.CENTER)
+        self.eye_color_btn.connect("notify::rgba", self._on_style_changed)
+        self.eye_color_row = Adw.ActionRow(title="Corner Eye Color")
+        self.eye_color_row.add_suffix(self.eye_color_btn)
+        self.eye_color_row.set_visible(False)
+        style_group.add(self.eye_color_row)
+
+        self.bg_color_btn = Gtk.ColorDialogButton(dialog=color_dialog, rgba=_hex_to_rgba("#ffffff"))
+        self.bg_color_btn.set_valign(Gtk.Align.CENTER)
+        self.bg_color_btn.connect("notify::rgba", self._on_style_changed)
+        self.bg_color_row = Adw.ActionRow(title="Background Color")
+        self.bg_color_row.add_suffix(self.bg_color_btn)
+        self.bg_color_row.set_visible(False)
+        style_group.add(self.bg_color_row)
+
+        body.append(style_group)
+
+        # Center Icon group.
+        logo_group = Adw.PreferencesGroup(title="Center Icon")
+
+        self.logo_mode_row = Adw.ComboRow(
+            title="Icon Source",
+            model=Gtk.StringList.new(["None", "Website Favicon", "Custom Image", "Wi-Fi Symbol"]),
+        )
+        self.logo_mode_row.connect("notify::selected", self._on_logo_mode_changed)
+        logo_group.add(self.logo_mode_row)
+
+        self.favicon_row = Adw.ActionRow(
+            title="Website Icon",
+            subtitle="Enter a URL to fetch its icon automatically",
+        )
+        self.favicon_row.set_visible(False)
+        self.favicon_reload_btn = Gtk.Button(icon_name="view-refresh-symbolic")
+        self.favicon_reload_btn.set_valign(Gtk.Align.CENTER)
+        self.favicon_reload_btn.set_tooltip_text("Refetch Website Icon")
+        self.favicon_reload_btn.connect("clicked", lambda *_: self._trigger_favicon_fetch(force=True))
+        self.favicon_row.add_suffix(self.favicon_reload_btn)
+        logo_group.add(self.favicon_row)
+
+        self.custom_logo_row = Adw.ActionRow(
+            title="Custom Image",
+            subtitle="No file selected",
+        )
+        self.custom_logo_row.set_visible(False)
+        choose_logo_btn = Gtk.Button()
+        choose_logo_btn.set_child(Adw.ButtonContent(icon_name="document-open-symbolic", label="Choose…"))
+        choose_logo_btn.set_valign(Gtk.Align.CENTER)
+        choose_logo_btn.connect("clicked", self._on_choose_logo_clicked)
+        self.custom_logo_row.add_suffix(choose_logo_btn)
+        logo_group.add(self.custom_logo_row)
+
+        self.logo_shape_row = Adw.ComboRow(
+            title="Icon Shape",
+            model=Gtk.StringList.new(["Rounded Square", "Circle"]),
+        )
+        self.logo_shape_row.set_visible(False)
+        self.logo_shape_row.connect("notify::selected", self._on_style_changed)
+        logo_group.add(self.logo_shape_row)
+
+        body.append(logo_group)
 
         # Options group.
         params_group = Adw.PreferencesGroup(title="Options")
@@ -998,13 +1142,169 @@ class Window(Adw.ApplicationWindow):
     def _on_gen_input_changed(self, *_args) -> None:
         buf = self.gen_textview.get_buffer()
         self.gen_placeholder.set_visible(buf.get_char_count() == 0)
+        if self.logo_mode_row.get_selected() == 1:
+            self._schedule_favicon_fetch()
         self._schedule_qr_generation()
+
+    def _on_style_changed(self, *_args) -> None:
+        self._schedule_qr_generation()
+
+    def _on_frame_changed(self, row: Adw.ComboRow, _pspec) -> None:
+        idx = row.get_selected()
+        frame_id = FRAME_STYLES[idx][0] if 0 <= idx < len(FRAME_STYLES) else "none"
+        has_label = frame_id in LABELED_FRAMES
+        self.frame_text_row.set_visible(has_label)
+        if has_label:
+            self.qr_picture.set_size_request(240, 286)
+        else:
+            self.qr_picture.set_size_request(240, 240)
+        self._schedule_qr_generation()
+
+    def _on_theme_changed(self, row: Adw.ComboRow, _pspec) -> None:
+        idx = row.get_selected()
+        theme_id = COLOR_THEMES[idx][0] if 0 <= idx < len(COLOR_THEMES) else "classic"
+        is_custom = theme_id == "custom"
+        self.fg_color_row.set_visible(is_custom)
+        self.eye_color_row.set_visible(is_custom)
+        self.bg_color_row.set_visible(is_custom)
+        self._schedule_qr_generation()
+
+    def _on_logo_mode_changed(self, row: Adw.ComboRow, _pspec) -> None:
+        mode = row.get_selected()
+        self.favicon_row.set_visible(mode == 1)
+        self.custom_logo_row.set_visible(mode == 2)
+        self.logo_shape_row.set_visible(mode != 0)
+        if mode == 1:
+            self._trigger_favicon_fetch(force=False)
+        self._update_ec_subtitle()
+        self._schedule_qr_generation()
+
+    def _update_ec_subtitle(self) -> None:
+        if self._current_qr_style().has_logo:
+            self.ec_row.set_subtitle("Automatically using High (H · 30%) for center icon")
+        else:
+            self.ec_row.set_subtitle("Resilience against damage or glare")
+
+    def _schedule_favicon_fetch(self) -> None:
+        if self._favicon_debounce_id:
+            GLib.source_remove(self._favicon_debounce_id)
+            self._favicon_debounce_id = 0
+        self._favicon_debounce_id = GLib.timeout_add(400, self._debounced_favicon_fetch)
+
+    def _debounced_favicon_fetch(self) -> bool:
+        self._favicon_debounce_id = 0
+        self._trigger_favicon_fetch(force=False)
+        return False
+
+    def _trigger_favicon_fetch(self, force: bool = False) -> None:
+        domain = extract_domain(self._current_gen_payload())
+        if not domain:
+            self._favicon_domain = ""
+            self._favicon_png = None
+            self.favicon_row.set_subtitle("Enter a URL to fetch its icon automatically")
+            self._update_ec_subtitle()
+            self._schedule_qr_generation()
+            return
+        if not force and domain == self._favicon_domain and self._favicon_png is not None:
+            return
+        self._favicon_domain = domain
+        self.favicon_row.set_subtitle(f"Fetching icon for {domain}…")
+        fetch_favicon_async(domain, on_done=self._on_favicon_loaded, force=force)
+
+    def _on_favicon_loaded(self, domain: str, png: bytes | None, error: str) -> bool:
+        if domain != self._favicon_domain:
+            return False
+        if png is not None:
+            self._favicon_png = png
+            self.favicon_row.set_subtitle(f"Loaded icon for {domain}")
+        else:
+            self._favicon_png = None
+            self.favicon_row.set_subtitle(error or f"No icon found for {domain}")
+        self._update_ec_subtitle()
+        self._schedule_qr_generation()
+        return False
+
+    def _on_choose_logo_clicked(self, _button: Gtk.Button) -> None:
+        dialog = Gtk.FileDialog(title="Select Center Icon")
+        img_filter = Gtk.FileFilter()
+        img_filter.set_name("Images")
+        for pattern in ("*.png", "*.svg", "*.jpg", "*.jpeg", "*.webp", "*.ico", "*.bmp", "*.gif"):
+            img_filter.add_pattern(pattern)
+            img_filter.add_pattern(pattern.upper())
+        filters = Gio.ListStore.new(Gtk.FileFilter)
+        filters.append(img_filter)
+        dialog.set_filters(filters)
+        dialog.set_default_filter(img_filter)
+        dialog.open(self, None, self._on_logo_file_chosen)
+
+    def _on_logo_file_chosen(self, dialog: Gtk.FileDialog, result: Gio.AsyncResult) -> None:
+        try:
+            file = dialog.open_finish(result)
+        except GLib.Error:
+            return
+        if file is None:
+            return
+        path = file.get_path()
+        if not path:
+            return
+        try:
+            self._custom_logo_png = load_logo_file(path)
+            self._custom_logo_name = Path(path).name
+            self.custom_logo_row.set_subtitle(self._custom_logo_name)
+            self._update_ec_subtitle()
+            self._schedule_qr_generation()
+        except ValueError as error:
+            self._show_toast(str(error))
+
+    def _current_qr_style(self) -> QrStyle:
+        m_idx = self.module_row.get_selected()
+        e_idx = self.eye_row.get_selected()
+        f_idx = self.frame_row.get_selected()
+        t_idx = self.theme_row.get_selected()
+        l_mode = self.logo_mode_row.get_selected()
+        s_idx = self.logo_shape_row.get_selected()
+
+        module_style = MODULE_STYLES[m_idx][0] if 0 <= m_idx < len(MODULE_STYLES) else "square"
+        eye_style = EYE_STYLES[e_idx][0] if 0 <= e_idx < len(EYE_STYLES) else "square"
+        frame_style = FRAME_STYLES[f_idx][0] if 0 <= f_idx < len(FRAME_STYLES) else "none"
+        theme = COLOR_THEMES[t_idx] if 0 <= t_idx < len(COLOR_THEMES) else COLOR_THEMES[0]
+
+        if theme[0] == "custom":
+            fg1 = _rgba_to_hex(self.fg_color_btn.get_rgba())
+            fg2 = fg1
+            eye_col = _rgba_to_hex(self.eye_color_btn.get_rgba())
+            bg_col = _rgba_to_hex(self.bg_color_btn.get_rgba())
+        else:
+            _, _, fg1, fg2, eye_col, bg_col = theme
+
+        logo_png: bytes | None = None
+        logo_wifi = False
+        if l_mode == 1:
+            logo_png = self._favicon_png
+        elif l_mode == 2:
+            logo_png = self._custom_logo_png
+        elif l_mode == 3:
+            logo_wifi = True
+
+        return QrStyle(
+            module_style=module_style,
+            eye_style=eye_style,
+            frame_style=frame_style,
+            frame_text=self.frame_text_row.get_text(),
+            fg_color=fg1,
+            fg_color2=fg2,
+            eye_color=eye_col,
+            bg_color=bg_col,
+            logo_png=logo_png,
+            logo_shape="circle" if s_idx == 1 else "rounded",
+            logo_wifi=logo_wifi,
+        )
 
     def _schedule_qr_generation(self) -> None:
         if self._gen_debounce_id:
             GLib.source_remove(self._gen_debounce_id)
             self._gen_debounce_id = 0
-        self._gen_debounce_id = GLib.timeout_add(140, self._run_qr_generation)
+        self._gen_debounce_id = GLib.timeout_add(120, self._run_qr_generation)
 
     def _run_qr_generation(self) -> bool:
         self._gen_debounce_id = 0
@@ -1021,11 +1321,14 @@ class Window(Adw.ApplicationWindow):
             self._update_gen_actions()
             return False
 
+        style = self._current_qr_style()
+        self._update_ec_subtitle()
         generate_qr_async(
             payload,
             ec_level=self._current_ec_level(),
             on_done=lambda data, err, t=token: self._on_qr_generated(t, data, err),
             size=640,
+            style=style,
         )
         return False
 
@@ -1090,7 +1393,13 @@ class Window(Adw.ApplicationWindow):
         if not path:
             return
         try:
-            export_qr_file(self._gen_payload, path, ec_level=self._current_ec_level(), size=1024)
+            export_qr_file(
+                self._gen_payload,
+                path,
+                ec_level=self._current_ec_level(),
+                size=1024,
+                style=self._current_qr_style(),
+            )
             self._show_toast(f"Saved {Path(path).name}")
         except (OSError, ValueError) as error:
             self._show_toast(str(error))

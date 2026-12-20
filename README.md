@@ -1,6 +1,6 @@
 # QR PC
 
-QR PC scans and generates QR codes completely offline using `zxing-cpp`. Its interface is built with GTK 4 and Libadwaita following GNOME design guidelines, automatically adapting to light/dark themes, system accent colors, and window width.
+QR PC scans and generates styled QR codes completely offline using `zxing-cpp` (with optional website favicon fetching when enabled). Its interface is built with GTK 4 and Libadwaita following GNOME design guidelines, automatically adapting to light/dark themes, system accent colors, and window width.
 
 ## Features
 
@@ -12,8 +12,12 @@ QR PC scans and generates QR codes completely offline using `zxing-cpp`. Its int
 
 ### Create (`Alt+2`)
 - Live QR code generation for **Text or URL** and **Wi-Fi Networks** (SSID, password, WPA/WEP/None, hidden network).
-- Configurable error correction level (`L`, `M`, `Q`, `H`).
-- Export to **PNG** (1024×1024) or vector **SVG** (`Ctrl+S`), copy the QR image to the clipboard, or verify it immediately with **Test Scan**.
+- **8 module / bar styles**: Classic, Rounded, Dots, Fluid, Horizontal Bars, Vertical Bars, Diamonds, and Classy Leaf.
+- **6 corner eye styles**: Square, Rounded, Circle, Squircle, Leaf, and Square + Dot.
+- **7 outer frame styles**: None, Thin Border, Viewfinder, Bottom Label, Top Label, Card Badge, and Polaroid (with custom frame label text).
+- **Color themes & custom pickers**: Classic Black, GNOME Blue, Ocean Teal, Sunset, Violet, Slate, Dark Card, or custom foreground/eye/background colors.
+- **Center icon**: automatic **Website Favicon** for target URLs, **Custom Image** (PNG, SVG, JPEG, WebP, ICO), or built-in **Wi-Fi Symbol** (with rounded square or circle mask and automatic High error correction).
+- Export to high-resolution **PNG** (1024 px) or pure vector **SVG** (`Ctrl+S`), copy the QR image to the clipboard, or verify it immediately with **Test Scan**.
 
 ## Arch Linux
 

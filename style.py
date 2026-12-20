@@ -45,13 +45,11 @@ textview.gen-textview text {
     padding: 20px;
 }
 
-.qr-paper {
-    background-color: #ffffff;
+.qr-stage {
     border-radius: 14px;
-    padding: 10px;
     margin: 8px;
-    border: 1px solid rgba(0, 0, 0, 0.08);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    border: 1px solid rgba(0, 0, 0, 0.10);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12);
 }
 
 .qr-empty-box {
