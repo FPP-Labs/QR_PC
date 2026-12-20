@@ -1,5 +1,6 @@
 from collections.abc import Callable
 import io
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -158,6 +159,7 @@ class CameraScanner:
         self._on_detected = on_detected
         self._on_error = on_error
         self._pipeline = None
+        self._pw_fd: int | None = None
         self._running = False
         self._decoding = False
         self._last_decode = 0.0
@@ -167,18 +169,57 @@ class CameraScanner:
     def active(self) -> bool:
         return self._running
 
-    def start(self) -> tuple[bool, str]:
+    def start_async(
+        self,
+        window: Gtk.Window,
+        on_result: Callable[[bool, str], None],
+    ) -> None:
         if self._running:
-            return True, ""
+            on_result(True, "")
+            return
         if not HAS_GST:
-            return False, "Camera scanning requires GStreamer (gst-plugins-base and gst-plugins-good)."
+            on_result(False, "Camera scanning requires GStreamer (gst-plugins-base and gst-plugins-good).")
+            return
         if not is_camera_available():
-            return False, "No camera found. Connect a webcam and try again."
+            on_result(False, "No camera found. Connect a webcam and try again.")
+            return
+
+        if HAS_PORTAL and Xdp.Portal.running_under_sandbox() and Gst.ElementFactory.find("pipewiresrc"):
+            try:
+                portal = Xdp.Portal()
+                parent = XdpGtk4.parent_new_gtk(window)
+            except Exception:
+                portal = None
+                parent = None
+
+            if portal is not None:
+                def on_portal_camera(src_portal, result) -> None:
+                    try:
+                        allowed = src_portal.access_camera_finish(result)
+                    except GLib.Error:
+                        on_result(False, "Camera access was denied.")
+                        return
+                    if not allowed:
+                        on_result(False, "Camera access was denied.")
+                        return
+                    fd = src_portal.open_pipewire_remote_for_camera()
+                    if fd < 0:
+                        on_result(False, "Could not open camera stream via PipeWire.")
+                        return
+                    ok, err = self._launch_pipeline(f"pipewiresrc fd={fd}", pw_fd=fd)
+                    on_result(ok, err)
+
+                portal.access_camera(parent, Xdp.CameraFlags.NONE, None, on_portal_camera)
+                return
 
         source_desc = self._choose_video_source()
         if source_desc is None:
-            return False, "No GStreamer video source found (pipewiresrc or v4l2src)."
+            on_result(False, "No GStreamer video source found (pipewiresrc or v4l2src).")
+            return
+        ok, err = self._launch_pipeline(source_desc)
+        on_result(ok, err)
 
+    def _launch_pipeline(self, source_desc: str, pw_fd: int | None = None) -> tuple[bool, str]:
         desc = (
             f"{source_desc} ! videoconvert ! "
             "video/x-raw,format=BGRx ! "
@@ -187,10 +228,20 @@ class CameraScanner:
         try:
             pipeline = Gst.parse_launch(desc)
         except GLib.Error as error:
+            if pw_fd is not None:
+                try:
+                    os.close(pw_fd)
+                except OSError:
+                    pass
             return False, f"Could not start camera: {error.message}"
 
         sink = pipeline.get_by_name("sink")
         if sink is None:
+            if pw_fd is not None:
+                try:
+                    os.close(pw_fd)
+                except OSError:
+                    pass
             return False, "Could not initialize video capture."
 
         sink.connect("new-sample", self._on_new_sample)
@@ -201,9 +252,15 @@ class CameraScanner:
         state_ret = pipeline.set_state(Gst.State.PLAYING)
         if state_ret == Gst.StateChangeReturn.FAILURE:
             pipeline.set_state(Gst.State.NULL)
+            if pw_fd is not None:
+                try:
+                    os.close(pw_fd)
+                except OSError:
+                    pass
             return False, "Could not open camera."
 
         self._pipeline = pipeline
+        self._pw_fd = pw_fd
         self._running = True
         self._decoding = False
         self._last_decode = 0.0
@@ -218,6 +275,13 @@ class CameraScanner:
             if bus is not None:
                 bus.remove_signal_watch()
             pipeline.set_state(Gst.State.NULL)
+        if self._pw_fd is not None:
+            fd = self._pw_fd
+            self._pw_fd = None
+            try:
+                os.close(fd)
+            except OSError:
+                pass
 
     @staticmethod
     def _choose_video_source() -> str | None:

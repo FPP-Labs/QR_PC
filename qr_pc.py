@@ -31,9 +31,11 @@ from scanner import Result, start_scan_async
 from style import STYLE
 from style_picker import StylePickerDialog, render_preview_texture_async
 
-APP_ID = "io.github.fpplabs.QrPc"
+APP_ID = "io.github.fpp_labs.QrPc"
 APP_NAME = "QR PC"
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.0.1"
+APP_ICON = "io.github.fpp_labs.QrPc"
+APP_SYMBOLIC_ICON = "io.github.fpp_labs.QrPc-symbolic"
 MIN_SCAN_MS = 750
 
 WIFI_SECURITIES = ("WPA", "WEP", "nopass")
@@ -189,7 +191,7 @@ class Window(Adw.ApplicationWindow):
 
         # Add Scan & Create pages to ViewStack.
         scan_page = self.view_stack.add_titled_with_icon(
-            self._build_scan_tab(), "scan", "Scan", "qr-pc-symbolic"
+            self._build_scan_tab(), "scan", "Scan", APP_SYMBOLIC_ICON
         )
         scan_page.set_name("scan")
 
@@ -234,7 +236,7 @@ class Window(Adw.ApplicationWindow):
 
     def _build_empty_scan_page(self) -> Gtk.Widget:
         status = Adw.StatusPage(
-            icon_name="qr-pc-symbolic",
+            icon_name=APP_SYMBOLIC_ICON,
             title="Scan a QR Code",
             description=(
                 "Drop an image here, open a file, capture a screen region, "
@@ -418,7 +420,7 @@ class Window(Adw.ApplicationWindow):
         empty_inner.set_vexpand(True)
         empty_inner.set_hexpand(True)
 
-        empty_icon = Gtk.Image.new_from_icon_name("qr-pc-symbolic")
+        empty_icon = Gtk.Image.new_from_icon_name(APP_SYMBOLIC_ICON)
         empty_icon.set_pixel_size(88)
         empty_icon.add_css_class("dim-label")
         empty_inner.append(empty_icon)
@@ -778,7 +780,9 @@ class Window(Adw.ApplicationWindow):
             self._stop_camera(clear_view=True)
             return
 
-        ok, error = self.camera.start()
+        self.camera.start_async(self, self._on_camera_started)
+
+    def _on_camera_started(self, ok: bool, error: str) -> None:
         if not ok:
             self._show_toast(error)
             return
@@ -1613,13 +1617,14 @@ class Window(Adw.ApplicationWindow):
     def _on_about_action(self, _action, _param) -> None:
         about = Adw.AboutDialog(
             application_name=APP_NAME,
-            application_icon="qr-pc",
+            application_icon=APP_ICON,
             developer_name="FPP-Labs",
             version=APP_VERSION,
+            license_type=Gtk.License.MIT_X11,
             website="https://github.com/FPP-Labs/QR_PC",
             issue_url="https://github.com/FPP-Labs/QR_PC/issues",
             comments=(
-                "Scan and create QR codes completely offline using ZXing."
+                "Scan and create styled QR codes completely offline using ZXing."
             ),
             developers=["FPP-Labs"],
         )
@@ -1638,7 +1643,7 @@ class Application(Adw.Application):
             flags=Gio.ApplicationFlags.HANDLES_OPEN,
         )
         GLib.set_application_name(APP_NAME)
-        GLib.set_prgname("qr-pc")
+        GLib.set_prgname(APP_ID)
 
         quit_action = Gio.SimpleAction.new("quit", None)
         quit_action.connect("activate", lambda *_: self.quit())
@@ -1672,7 +1677,7 @@ class Application(Adw.Application):
             Gtk.StyleContext.add_provider_for_display(
                 display, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
             )
-        Gtk.Window.set_default_icon_name("qr-pc")
+        Gtk.Window.set_default_icon_name(APP_ICON)
 
     def _ensure_window(self) -> Window:
         window = self.get_active_window()

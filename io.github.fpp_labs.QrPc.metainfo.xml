@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.fpp_labs.QrPc</id>
+  <name>QR PC</name>
+  <summary>Scan and design custom QR codes</summary>
+
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+
+  <developer id="io.github.fpp_labs">
+    <name>FPP-Labs</name>
+  </developer>
+
+  <launchable type="desktop-id">io.github.fpp_labs.QrPc.desktop</launchable>
+
+  <description>
+    <p>
+      QR PC is a GNOME desktop utility for scanning and creating styled QR codes
+      locally using ZXing.
+    </p>
+    <p>Key features:</p>
+    <ul>
+      <li>Scan QR codes from files, drag-and-drop, clipboard screenshots, interactive screen capture, or a live webcam</li>
+      <li>Highlight detected QR codes directly on the preview and switch between multiple codes in one image</li>
+      <li>Detect web links and Wi-Fi networks automatically for quick actions</li>
+      <li>Generate live QR codes for text, URLs, and Wi-Fi networks with custom module, corner eye, frame, and color styles</li>
+      <li>Browse visual style galleries with live scannable preview cards</li>
+      <li>Embed a website favicon, custom image, or Wi-Fi symbol in the center and export to PNG or SVG</li>
+    </ul>
+  </description>
+
+  <branding>
+    <color type="primary" scheme_preference="light">#99c1f1</color>
+    <color type="primary" scheme_preference="dark">#1a5fb4</color>
+  </branding>
+
+  <screenshots>
+    <screenshot type="default" environment="gnome:dark">
+      <caption>Create styled QR codes with custom frames and website favicons</caption>
+      <image>https://raw.githubusercontent.com/FPP-Labs/QR_PC/main/screenshots/create-dark.png</image>
+    </screenshot>
+    <screenshot environment="gnome:dark">
+      <caption>Choose module, eye, frame, and color styles from visual preview galleries</caption>
+      <image>https://raw.githubusercontent.com/FPP-Labs/QR_PC/main/screenshots/style-picker.png</image>
+    </screenshot>
+    <screenshot environment="gnome:dark">
+      <caption>Scan QR codes with animated detection highlight and link recognition</caption>
+      <image>https://raw.githubusercontent.com/FPP-Labs/QR_PC/main/screenshots/scan-dark.png</image>
+    </screenshot>
+    <screenshot environment="gnome">
+      <caption>Generate styled Wi-Fi QR codes in light theme</caption>
+      <image>https://raw.githubusercontent.com/FPP-Labs/QR_PC/main/screenshots/create-light.png</image>
+    </screenshot>
+  </screenshots>
+
+  <url type="homepage">https://github.com/FPP-Labs/QR_PC</url>
+  <url type="bugtracker">https://github.com/FPP-Labs/QR_PC/issues</url>
+  <url type="vcs-browser">https://github.com/FPP-Labs/QR_PC</url>
+
+  <requires>
+    <display_length compare="ge">360</display_length>
+  </requires>
+  <recommends>
+    <control>pointing</control>
+    <control>keyboard</control>
+    <control>touch</control>
+  </recommends>
+
+  <content_rating type="oars-1.1" />
+
+  <releases>
+    <release version="1.0.1" date="2026-12-20">
+      <description>
+        <p>Added AppStream metadata, MIT license, reverse-DNS App ID alignment, and PipeWire camera portal support for sandboxed environments.</p>
+      </description>
+    </release>
+    <release version="1.0.0" date="2026-12-20">
+      <description>
+        <p>Initial release with native GTK 4 and Libadwaita interface, QR scanning, live generation, visual style galleries, and center logos.</p>
+      </description>
+    </release>
+  </releases>
+</component>

@@ -1,11 +1,11 @@
 [Desktop Entry]
 Type=Application
 Name=QR PC
-Comment=Scan and create QR codes in GNOME style
+Comment=Scan and create styled QR codes
 Exec=qr-pc %f
-Icon=qr-pc
-StartupWMClass=io.github.fpplabs.QrPc
+Icon=io.github.fpp_labs.QrPc
+StartupWMClass=io.github.fpp_labs.QrPc
 Terminal=false
-Categories=Graphics;Utility;
+Categories=Utility;
 Keywords=QR;Barcode;Screenshot;Generator;Camera;WiFi;
 MimeType=image/png;image/jpeg;image/webp;image/avif;image/heic;image/bmp;image/gif;image/tiff;

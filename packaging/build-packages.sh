@@ -3,6 +3,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DIST_DIR="$ROOT_DIR/dist"
+APP_ID="io.github.fpp_labs.QrPc"
 VERSION="$(awk -F= '/^pkgver=/{print $2}' "$ROOT_DIR/PKGBUILD")"
 RELEASE="$(awk -F= '/^pkgrel=/{print $2}' "$ROOT_DIR/PKGBUILD")"
 
@@ -14,9 +15,9 @@ APP_FILES=(
     capture.py
     style.py
     style_picker.py
-    qr-pc.png
-    qr-pc.svg
-    qr-pc-symbolic.svg
+    "${APP_ID}.png"
+    "${APP_ID}.svg"
+    "${APP_ID}-symbolic.svg"
 )
 
 rm -rf "$DIST_DIR"
@@ -38,10 +39,12 @@ install -Dm755 "$ROOT_DIR/qr_pc.py" "$DEB_ROOT/usr/share/qr-pc/qr_pc.py"
 for file in "${APP_FILES[@]}"; do
     install -Dm644 "$ROOT_DIR/$file" "$DEB_ROOT/usr/share/qr-pc/$file"
 done
-install -Dm644 "$ROOT_DIR/qr-pc.desktop" "$DEB_ROOT/usr/share/applications/qr-pc.desktop"
-install -Dm644 "$ROOT_DIR/qr-pc.png" "$DEB_ROOT/usr/share/icons/hicolor/128x128/apps/qr-pc.png"
-install -Dm644 "$ROOT_DIR/qr-pc.svg" "$DEB_ROOT/usr/share/icons/hicolor/scalable/apps/qr-pc.svg"
-install -Dm644 "$ROOT_DIR/qr-pc-symbolic.svg" "$DEB_ROOT/usr/share/icons/hicolor/symbolic/apps/qr-pc-symbolic.svg"
+install -Dm644 "$ROOT_DIR/${APP_ID}.desktop" "$DEB_ROOT/usr/share/applications/${APP_ID}.desktop"
+install -Dm644 "$ROOT_DIR/${APP_ID}.metainfo.xml" "$DEB_ROOT/usr/share/metainfo/${APP_ID}.metainfo.xml"
+install -Dm644 "$ROOT_DIR/${APP_ID}.png" "$DEB_ROOT/usr/share/icons/hicolor/128x128/apps/${APP_ID}.png"
+install -Dm644 "$ROOT_DIR/${APP_ID}.svg" "$DEB_ROOT/usr/share/icons/hicolor/scalable/apps/${APP_ID}.svg"
+install -Dm644 "$ROOT_DIR/${APP_ID}-symbolic.svg" "$DEB_ROOT/usr/share/icons/hicolor/symbolic/apps/${APP_ID}-symbolic.svg"
+install -Dm644 "$ROOT_DIR/LICENSE" "$DEB_ROOT/usr/share/doc/qr-pc/copyright"
 install -d "$DEB_ROOT/usr/bin"
 ln -s ../share/qr-pc/qr_pc.py "$DEB_ROOT/usr/bin/qr-pc"
 
@@ -50,7 +53,7 @@ mkdir -p "$DEB_ROOT/DEBIAN"
 cat > "$DEB_ROOT/DEBIAN/control" <<EOF
 Package: qr-pc
 Version: ${VERSION}-${RELEASE}
-Section: graphics
+Section: utils
 Priority: optional
 Architecture: all
 Installed-Size: ${INSTALLED_KB}

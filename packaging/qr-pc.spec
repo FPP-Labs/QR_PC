@@ -2,7 +2,7 @@
 %global debug_package %{nil}
 
 Name:           qr-pc
-Version:        1.0.0
+Version:        1.0.1
 Release:        1
 Summary:        Scan and create styled QR codes with a GNOME Libadwaita interface
 License:        MIT
@@ -39,20 +39,24 @@ install -Dm644 -t %{buildroot}%{_datadir}/qr-pc \
     %{sourcedir}/capture.py \
     %{sourcedir}/style.py \
     %{sourcedir}/style_picker.py \
-    %{sourcedir}/qr-pc.png \
-    %{sourcedir}/qr-pc.svg \
-    %{sourcedir}/qr-pc-symbolic.svg
-install -Dm644 %{sourcedir}/qr-pc.desktop %{buildroot}%{_datadir}/applications/qr-pc.desktop
-install -Dm644 %{sourcedir}/qr-pc.png %{buildroot}%{_datadir}/icons/hicolor/128x128/apps/qr-pc.png
-install -Dm644 %{sourcedir}/qr-pc.svg %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/qr-pc.svg
-install -Dm644 %{sourcedir}/qr-pc-symbolic.svg %{buildroot}%{_datadir}/icons/hicolor/symbolic/apps/qr-pc-symbolic.svg
+    %{sourcedir}/io.github.fpp_labs.QrPc.png \
+    %{sourcedir}/io.github.fpp_labs.QrPc.svg \
+    %{sourcedir}/io.github.fpp_labs.QrPc-symbolic.svg
+install -Dm644 %{sourcedir}/io.github.fpp_labs.QrPc.desktop %{buildroot}%{_datadir}/applications/io.github.fpp_labs.QrPc.desktop
+install -Dm644 %{sourcedir}/io.github.fpp_labs.QrPc.metainfo.xml %{buildroot}%{_datadir}/metainfo/io.github.fpp_labs.QrPc.metainfo.xml
+install -Dm644 %{sourcedir}/io.github.fpp_labs.QrPc.png %{buildroot}%{_datadir}/icons/hicolor/128x128/apps/io.github.fpp_labs.QrPc.png
+install -Dm644 %{sourcedir}/io.github.fpp_labs.QrPc.svg %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/io.github.fpp_labs.QrPc.svg
+install -Dm644 %{sourcedir}/io.github.fpp_labs.QrPc-symbolic.svg %{buildroot}%{_datadir}/icons/hicolor/symbolic/apps/io.github.fpp_labs.QrPc-symbolic.svg
+install -Dm644 %{sourcedir}/LICENSE %{buildroot}%{_datadir}/licenses/qr-pc/LICENSE
 install -d %{buildroot}%{_bindir}
 ln -s ../share/qr-pc/qr_pc.py %{buildroot}%{_bindir}/qr-pc
 
 %files
+%license %{_datadir}/licenses/qr-pc/LICENSE
 %{_bindir}/qr-pc
 %{_datadir}/qr-pc/
-%{_datadir}/applications/qr-pc.desktop
-%{_datadir}/icons/hicolor/128x128/apps/qr-pc.png
-%{_datadir}/icons/hicolor/scalable/apps/qr-pc.svg
-%{_datadir}/icons/hicolor/symbolic/apps/qr-pc-symbolic.svg
+%{_datadir}/applications/io.github.fpp_labs.QrPc.desktop
+%{_datadir}/metainfo/io.github.fpp_labs.QrPc.metainfo.xml
+%{_datadir}/icons/hicolor/128x128/apps/io.github.fpp_labs.QrPc.png
+%{_datadir}/icons/hicolor/scalable/apps/io.github.fpp_labs.QrPc.svg
+%{_datadir}/icons/hicolor/symbolic/apps/io.github.fpp_labs.QrPc-symbolic.svg
