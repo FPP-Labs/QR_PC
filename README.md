@@ -1,28 +1,28 @@
 # QR PC
 
-QR PC сканирует и создаёт QR-коды полностью локально через `zxing-cpp`. Интерфейс построен на GTK 4 и Libadwaita в стиле GNOME: автоматически подстраивается под светлую и тёмную тему, системный акцентный цвет и ширину окна.
+QR PC scans and generates QR codes completely offline using `zxing-cpp`. Its interface is built with GTK 4 and Libadwaita following GNOME design guidelines, automatically adapting to light/dark themes, system accent colors, and window width.
 
-## Возможности
+## Features
 
-### Сканирование (`Alt+1`)
-- Перетащите изображение в окно, выберите файл (`Ctrl+O`) или вставьте скриншот из буфера обмена (`Ctrl+V`).
-- **С экрана** (`Ctrl+Shift+S`): интерактивный захват области экрана через `xdg-desktop-portal` (или `slurp` + `grim` на Wayland).
-- **Камера** (`Ctrl+K`): сканирование QR-кодов с веб-камеры в реальном времени через GStreamer.
-- Подсветка найденного QR-кода, поддержка нескольких кодов на одном снимке, распознавание ссылок и сетей Wi-Fi, копирование (`Ctrl+Shift+C`) и открытие ссылок (`Ctrl+Enter`).
+### Scan (`Alt+1`)
+- Drag and drop an image, open a file (`Ctrl+O`), or paste a screenshot from the clipboard (`Ctrl+V`).
+- **Screen** (`Ctrl+Shift+S`): interactive screen region capture via `xdg-desktop-portal` (with `slurp` + `grim` fallback on Wayland).
+- **Camera** (`Ctrl+K`): live webcam QR scanning via GStreamer.
+- Highlights detected QR codes, supports multiple codes in a single image, identifies links and Wi-Fi networks, and lets you copy content (`Ctrl+Shift+C`) or open links (`Ctrl+Enter`).
 
-### Создание (`Alt+2`)
-- Генерация QR-кода в реальном времени для **текста / ссылок** и **сетей Wi-Fi** (SSID, пароль, WPA/WEP/открытая, скрытая сеть).
-- Настройка уровня коррекции ошибок (`L`, `M`, `Q`, `H`).
-- Сохранение в **PNG** (1024×1024) или векторный **SVG** (`Ctrl+S`), копирование QR-изображения в буфер обмена и быстрая проверка распознавания сканером.
+### Create (`Alt+2`)
+- Live QR code generation for **Text or URL** and **Wi-Fi Networks** (SSID, password, WPA/WEP/None, hidden network).
+- Configurable error correction level (`L`, `M`, `Q`, `H`).
+- Export to **PNG** (1024×1024) or vector **SVG** (`Ctrl+S`), copy the QR image to the clipboard, or verify it immediately with **Test Scan**.
 
 ## Arch Linux
 
-Обязательные зависимости: `python`, `python-gobject`, `python-cairo`, `gtk4`, `libadwaita`, `zxing-cpp>=3.1`.
-Опционально для захвата экрана и камеры: `libportal-gtk4`, `gstreamer`, `gst-plugins-base`, `gst-plugins-good`, `grim`, `slurp`.
+Required packages: `python`, `python-gobject`, `python-cairo`, `gtk4`, `libadwaita`, `zxing-cpp>=3.1`.
+Optional packages for screen capture and webcam scanning: `libportal-gtk4`, `gstreamer`, `gst-plugins-base`, `gst-plugins-good`, `grim`, `slurp`.
 
 ```bash
 ./qr_pc.py
 ./qr_pc.py /path/to/screenshot.png
 ```
 
-Команда `makepkg -si` соберёт и установит пакет с пунктом **QR PC** в меню приложений и командой `qr-pc`.
+Run `makepkg -si` to build and install the package with the **QR PC** launcher entry and the `qr-pc` command.

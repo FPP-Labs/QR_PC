@@ -69,16 +69,16 @@ def _capture_slurp_grim(on_done: Callable[[bytes | str | None, str], None]) -> N
                     timeout=10,
                 )
                 if grim.returncode != 0 or not tmp_path.exists():
-                    GLib.idle_add(on_done, None, "Не удалось сделать снимок области экрана.")
+                    GLib.idle_add(on_done, None, "Could not capture the selected screen area.")
                     return
                 data = tmp_path.read_bytes()
                 GLib.idle_add(on_done, data, "")
             finally:
                 tmp_path.unlink(missing_ok=True)
         except subprocess.TimeoutExpired:
-            GLib.idle_add(on_done, None, "Время выбора области экрана истекло.")
+            GLib.idle_add(on_done, None, "Screen selection timed out.")
         except OSError as error:
-            GLib.idle_add(on_done, None, f"Не удалось снять экран: {error}")
+            GLib.idle_add(on_done, None, f"Could not capture screen: {error}")
 
     threading.Thread(target=worker, daemon=True).start()
 
@@ -110,7 +110,7 @@ def capture_screen_async(
                     if has_slurp_grim:
                         _capture_slurp_grim(on_done)
                         return
-                    on_done(None, "Не удалось сделать снимок экрана через портал.")
+                    on_done(None, "Could not take a screenshot via the desktop portal.")
                     return
 
                 if not uri:
@@ -121,7 +121,7 @@ def capture_screen_async(
                 if path:
                     on_done(path, "")
                 else:
-                    on_done(None, "Не удалось прочитать сохранённый снимок экрана.")
+                    on_done(None, "Could not read the captured screenshot.")
 
             portal.take_screenshot(parent, Xdp.ScreenshotFlags.INTERACTIVE, None, on_portal_done)
             return
@@ -129,7 +129,7 @@ def capture_screen_async(
     if has_slurp_grim:
         _capture_slurp_grim(on_done)
     else:
-        on_done(None, "Для снимка экрана нужен xdg-desktop-portal или slurp + grim.")
+        on_done(None, "Screen capture requires xdg-desktop-portal or slurp + grim.")
 
 
 def is_camera_available() -> bool:
@@ -171,13 +171,13 @@ class CameraScanner:
         if self._running:
             return True, ""
         if not HAS_GST:
-            return False, "Для камеры требуется GStreamer (gst-plugins-base и gst-plugins-good)."
+            return False, "Camera scanning requires GStreamer (gst-plugins-base and gst-plugins-good)."
         if not is_camera_available():
-            return False, "Камера не найдена. Подключите веб-камеру и попробуйте снова."
+            return False, "No camera found. Connect a webcam and try again."
 
         source_desc = self._choose_video_source()
         if source_desc is None:
-            return False, "Не найден видеоисточник GStreamer (pipewiresrc или v4l2src)."
+            return False, "No GStreamer video source found (pipewiresrc or v4l2src)."
 
         desc = (
             f"{source_desc} ! videoconvert ! "
@@ -187,11 +187,11 @@ class CameraScanner:
         try:
             pipeline = Gst.parse_launch(desc)
         except GLib.Error as error:
-            return False, f"Не удалось запустить камеру: {error.message}"
+            return False, f"Could not start camera: {error.message}"
 
         sink = pipeline.get_by_name("sink")
         if sink is None:
-            return False, "Не удалось инициализировать захват видео."
+            return False, "Could not initialize video capture."
 
         sink.connect("new-sample", self._on_new_sample)
         bus = pipeline.get_bus()
@@ -201,7 +201,7 @@ class CameraScanner:
         state_ret = pipeline.set_state(Gst.State.PLAYING)
         if state_ret == Gst.StateChangeReturn.FAILURE:
             pipeline.set_state(Gst.State.NULL)
-            return False, "Не удалось открыть камеру."
+            return False, "Could not open camera."
 
         self._pipeline = pipeline
         self._running = True
@@ -232,7 +232,7 @@ class CameraScanner:
     def _on_bus_error(self, _bus, message) -> None:
         err, _debug = message.parse_error()
         self.stop()
-        GLib.idle_add(self._on_error, f"Ошибка камеры: {err.message}")
+        GLib.idle_add(self._on_error, f"Camera error: {err.message}")
 
     def _on_new_sample(self, sink) -> Gst.FlowReturn:
         if not self._running:

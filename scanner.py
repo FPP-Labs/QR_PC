@@ -67,11 +67,11 @@ def _load_pixbuf(source: str | Path | Gdk.Texture | bytes) -> GdkPixbuf.Pixbuf:
             pixbuf = GdkPixbuf.Pixbuf.new_from_file(str(source))
     except GLib.Error as error:
         raise ValueError(
-            "Не удалось открыть изображение. Попробуйте другой PNG, JPEG или WebP."
+            "Could not open image. Try another PNG, JPEG, or WebP file."
         ) from error
 
     if pixbuf is None:
-        raise ValueError("Не удалось открыть изображение. Попробуйте другой PNG, JPEG или WebP.")
+        raise ValueError("Could not open image. Try another PNG, JPEG, or WebP file.")
 
     oriented = pixbuf.apply_embedded_orientation()
     return oriented if oriented is not None else pixbuf
@@ -91,7 +91,7 @@ def _make_preview_surface(pixbuf: GdkPixbuf.Pixbuf) -> cairo.ImageSurface:
         preview = pixbuf
     ok, data = preview.save_to_bufferv("png", [], [])
     if not ok or not data:
-        raise ValueError("Не удалось подготовить предпросмотр изображения.")
+        raise ValueError("Could not prepare image preview.")
     return cairo.ImageSurface.create_from_png(io.BytesIO(data))
 
 
@@ -119,7 +119,7 @@ def decode_image(
             0xFFFFFFFF,
         )
         if opaque is None:
-            raise ValueError("Снимок слишком большой. Попробуйте обрезать его.")
+            raise ValueError("Image is too large. Try cropping it.")
         working = opaque
     else:
         working = pixbuf
@@ -129,7 +129,7 @@ def decode_image(
         try:
             working.savev(str(path), "png", [], [])
         except GLib.Error as error:
-            raise ValueError("Не удалось подготовить снимок к распознаванию.") from error
+            raise ValueError("Could not prepare image for scanning.") from error
 
         process = subprocess.run(
             [
@@ -162,7 +162,7 @@ def decode_image(
         results.append(Result(text, points))
 
     if not results and process.stderr.strip():
-        raise ValueError("Не удалось распознать изображение. Попробуйте другой снимок.")
+        raise ValueError("Could not decode image. Try another screenshot.")
     return results
 
 
@@ -179,12 +179,12 @@ def start_scan_async(
             )
             GLib.idle_add(on_finished, results, "")
         except FileNotFoundError:
-            GLib.idle_add(on_finished, [], "Для распознавания нужен пакет zxing-cpp.")
+            GLib.idle_add(on_finished, [], "The zxing-cpp package is required for scanning.")
         except subprocess.TimeoutExpired:
             GLib.idle_add(
                 on_finished,
                 [],
-                "Обработка заняла слишком много времени. Попробуйте обрезать снимок.",
+                "Scanning took too long. Try cropping the image.",
             )
         except (OSError, ValueError, RuntimeError) as error:
             GLib.idle_add(on_finished, [], str(error))

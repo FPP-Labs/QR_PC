@@ -27,15 +27,7 @@ WIFI_SECURITIES = ("WPA", "WEP", "nopass")
 
 
 def _plural_chars(count: int) -> str:
-    mod10 = count % 10
-    mod100 = count % 100
-    if mod10 == 1 and mod100 != 11:
-        word = "символ"
-    elif 2 <= mod10 <= 4 and not (12 <= mod100 <= 14):
-        word = "символа"
-    else:
-        word = "символов"
-    return f"{count} {word}"
+    return f"{count} character" if count == 1 else f"{count} characters"
 
 
 class Window(Adw.ApplicationWindow):
@@ -119,10 +111,10 @@ class Window(Adw.ApplicationWindow):
         self.header_actions.set_visible(False)
 
         for icon, tip, action in (
-            ("document-open-symbolic", "Выбрать файл (Ctrl+O)", "win.open"),
-            ("video-display-symbolic", "Снять с экрана (Ctrl+Shift+S)", "win.screenshot"),
-            ("edit-paste-symbolic", "Вставить скриншот (Ctrl+V)", "win.paste"),
-            ("camera-web-symbolic", "Сканировать с камеры (Ctrl+K)", "win.camera"),
+            ("document-open-symbolic", "Open File (Ctrl+O)", "win.open"),
+            ("video-display-symbolic", "Capture Screen (Ctrl+Shift+S)", "win.screenshot"),
+            ("edit-paste-symbolic", "Paste Screenshot (Ctrl+V)", "win.paste"),
+            ("camera-web-symbolic", "Scan with Camera (Ctrl+K)", "win.camera"),
         ):
             btn = Gtk.Button(icon_name=icon)
             btn.set_tooltip_text(tip)
@@ -133,20 +125,20 @@ class Window(Adw.ApplicationWindow):
         # Primary GNOME app menu on the right.
         menu = Gio.Menu()
         scan_section = Gio.Menu()
-        scan_section.append("Выбрать файл…", "win.open")
-        scan_section.append("Снять с экрана", "win.screenshot")
-        scan_section.append("Вставить скриншот", "win.paste")
-        scan_section.append("Сканировать с камеры", "win.camera")
-        scan_section.append("Очистить", "win.clear")
+        scan_section.append("Open File…", "win.open")
+        scan_section.append("Capture Screen", "win.screenshot")
+        scan_section.append("Paste Screenshot", "win.paste")
+        scan_section.append("Scan with Camera", "win.camera")
+        scan_section.append("Clear", "win.clear")
         menu.append_section(None, scan_section)
 
         app_section = Gio.Menu()
-        app_section.append("Комбинации клавиш", "win.shortcuts")
-        app_section.append("О приложении QR PC", "win.about")
+        app_section.append("Keyboard Shortcuts", "win.shortcuts")
+        app_section.append("About QR PC", "win.about")
         menu.append_section(None, app_section)
 
         menu_button = Gtk.MenuButton(icon_name="open-menu-symbolic")
-        menu_button.set_tooltip_text("Главное меню")
+        menu_button.set_tooltip_text("Main Menu")
         menu_button.set_primary(True)
         menu_button.set_menu_model(menu)
         self.header.pack_end(menu_button)
@@ -159,12 +151,12 @@ class Window(Adw.ApplicationWindow):
 
         # Add Scan & Create pages to ViewStack.
         scan_page = self.view_stack.add_titled_with_icon(
-            self._build_scan_tab(), "scan", "Сканировать", "qr-pc-symbolic"
+            self._build_scan_tab(), "scan", "Scan", "qr-pc-symbolic"
         )
         scan_page.set_name("scan")
 
         create_page = self.view_stack.add_titled_with_icon(
-            self._build_create_tab(), "create", "Создать", "document-edit-symbolic"
+            self._build_create_tab(), "create", "Create", "document-edit-symbolic"
         )
         create_page.set_name("create")
 
@@ -175,8 +167,8 @@ class Window(Adw.ApplicationWindow):
 
         self.drop_overlay = Adw.StatusPage(
             icon_name="insert-image-symbolic",
-            title="Отпустите изображение",
-            description="QR-код будет распознан локально",
+            title="Drop Image to Scan",
+            description="QR codes are decoded completely offline",
         )
         self.drop_overlay.add_css_class("drop-overlay")
         self.drop_overlay.set_visible(False)
@@ -205,10 +197,10 @@ class Window(Adw.ApplicationWindow):
     def _build_empty_scan_page(self) -> Gtk.Widget:
         status = Adw.StatusPage(
             icon_name="qr-pc-symbolic",
-            title="Сканирование QR-кода",
+            title="Scan a QR Code",
             description=(
-                "Перетащите скриншот в окно, откройте файл, снимите область экрана "
-                "или наведите камеру. Обработка происходит офлайн."
+                "Drop an image here, open a file, capture a screen region, "
+                "or scan with your camera. Everything runs offline."
             ),
         )
 
@@ -220,26 +212,26 @@ class Window(Adw.ApplicationWindow):
         )
         actions_box.set_halign(Gtk.Align.CENTER)
 
-        open_btn = Gtk.Button(label="Выбрать файл…")
+        open_btn = Gtk.Button(label="Open File…")
         open_btn.add_css_class("suggested-action")
         open_btn.add_css_class("pill")
         open_btn.set_action_name("win.open")
         actions_box.append(open_btn)
 
         shot_btn = Gtk.Button()
-        shot_btn.set_child(Adw.ButtonContent(icon_name="video-display-symbolic", label="С экрана"))
+        shot_btn.set_child(Adw.ButtonContent(icon_name="video-display-symbolic", label="Screen"))
         shot_btn.add_css_class("pill")
         shot_btn.set_action_name("win.screenshot")
         actions_box.append(shot_btn)
 
         paste_btn = Gtk.Button()
-        paste_btn.set_child(Adw.ButtonContent(icon_name="edit-paste-symbolic", label="Вставить"))
+        paste_btn.set_child(Adw.ButtonContent(icon_name="edit-paste-symbolic", label="Paste"))
         paste_btn.add_css_class("pill")
         paste_btn.set_action_name("win.paste")
         actions_box.append(paste_btn)
 
         cam_btn = Gtk.Button()
-        cam_btn.set_child(Adw.ButtonContent(icon_name="camera-web-symbolic", label="Камера"))
+        cam_btn.set_child(Adw.ButtonContent(icon_name="camera-web-symbolic", label="Camera"))
         cam_btn.add_css_class("pill")
         cam_btn.set_action_name("win.camera")
         actions_box.append(cam_btn)
@@ -271,12 +263,12 @@ class Window(Adw.ApplicationWindow):
         self.result_group = Adw.PreferencesGroup()
 
         self.selector_model = Gtk.StringList()
-        self.selector_row = Adw.ComboRow(title="Найденные QR-коды", model=self.selector_model)
+        self.selector_row = Adw.ComboRow(title="Detected QR Codes", model=self.selector_model)
         self.selector_row.set_visible(False)
         self.selector_row.connect("notify::selected", self._on_selector_changed)
         self.result_group.add(self.selector_row)
 
-        self.status_row = Adw.ActionRow(title="Результат", subtitle="")
+        self.status_row = Adw.ActionRow(title="Result", subtitle="")
         self.status_row.set_activatable(False)
 
         self.status_icon_stack = Gtk.Stack()
@@ -294,7 +286,7 @@ class Window(Adw.ApplicationWindow):
         self.status_icon_stack.set_visible_child_name("icon")
         self.status_row.add_prefix(self.status_icon_stack)
 
-        self.stop_cam_button = Gtk.Button(label="Остановить")
+        self.stop_cam_button = Gtk.Button(label="Stop")
         self.stop_cam_button.add_css_class("destructive-action")
         self.stop_cam_button.set_valign(Gtk.Align.CENTER)
         self.stop_cam_button.set_visible(False)
@@ -303,20 +295,20 @@ class Window(Adw.ApplicationWindow):
 
         self.copy_button = Gtk.Button()
         self.copy_button.set_child(
-            Adw.ButtonContent(icon_name="edit-copy-symbolic", label="Копировать")
+            Adw.ButtonContent(icon_name="edit-copy-symbolic", label="Copy")
         )
         self.copy_button.set_valign(Gtk.Align.CENTER)
         self.copy_button.set_action_name("win.copy")
-        self.copy_button.set_tooltip_text("Скопировать содержимое (Ctrl+Shift+C)")
+        self.copy_button.set_tooltip_text("Copy Content (Ctrl+Shift+C)")
         self.status_row.add_suffix(self.copy_button)
 
         self.open_button = Gtk.Button()
         self.open_button.set_child(
-            Adw.ButtonContent(icon_name="adw-external-link-symbolic", label="Открыть")
+            Adw.ButtonContent(icon_name="adw-external-link-symbolic", label="Open")
         )
         self.open_button.set_valign(Gtk.Align.CENTER)
         self.open_button.set_action_name("win.open-url")
-        self.open_button.set_tooltip_text("Открыть ссылку в браузере (Ctrl+Enter)")
+        self.open_button.set_tooltip_text("Open Link in Browser (Ctrl+Enter)")
         self.status_row.add_suffix(self.open_button)
 
         self.result_group.add(self.status_row)
@@ -380,7 +372,7 @@ class Window(Adw.ApplicationWindow):
         empty_icon.set_pixel_size(64)
         empty_icon.add_css_class("dim-label")
         empty_box.append(empty_icon)
-        self.qr_empty_label = Gtk.Label(label="Введите текст или данные Wi-Fi")
+        self.qr_empty_label = Gtk.Label(label="Enter text or Wi-Fi details")
         self.qr_empty_label.add_css_class("dim-label")
         self.qr_empty_label.set_wrap(True)
         self.qr_empty_label.set_justify(Gtk.Justification.CENTER)
@@ -412,41 +404,41 @@ class Window(Adw.ApplicationWindow):
 
         self.save_qr_btn = Gtk.Button()
         self.save_qr_btn.set_child(
-            Adw.ButtonContent(icon_name="document-save-symbolic", label="Сохранить…")
+            Adw.ButtonContent(icon_name="document-save-symbolic", label="Save…")
         )
         self.save_qr_btn.add_css_class("suggested-action")
         self.save_qr_btn.add_css_class("pill")
         self.save_qr_btn.set_action_name("win.save-qr")
-        self.save_qr_btn.set_tooltip_text("Сохранить QR-код как PNG или SVG (Ctrl+S)")
+        self.save_qr_btn.set_tooltip_text("Save QR Code as PNG or SVG (Ctrl+S)")
         gen_actions.append(self.save_qr_btn)
 
         self.copy_qr_btn = Gtk.Button()
         self.copy_qr_btn.set_child(
-            Adw.ButtonContent(icon_name="edit-copy-symbolic", label="Копировать")
+            Adw.ButtonContent(icon_name="edit-copy-symbolic", label="Copy")
         )
         self.copy_qr_btn.add_css_class("pill")
         self.copy_qr_btn.set_action_name("win.copy-qr")
-        self.copy_qr_btn.set_tooltip_text("Скопировать изображение QR-кода в буфер обмена")
+        self.copy_qr_btn.set_tooltip_text("Copy QR Code Image to Clipboard")
         gen_actions.append(self.copy_qr_btn)
 
         self.verify_qr_btn = Gtk.Button()
         self.verify_qr_btn.set_child(
-            Adw.ButtonContent(icon_name="scanner-symbolic", label="Проверить")
+            Adw.ButtonContent(icon_name="scanner-symbolic", label="Test Scan")
         )
         self.verify_qr_btn.add_css_class("pill")
         self.verify_qr_btn.set_action_name("win.scan-generated")
-        self.verify_qr_btn.set_tooltip_text("Проверить созданный QR-код сканером")
+        self.verify_qr_btn.set_tooltip_text("Verify Generated QR Code with Scanner")
         gen_actions.append(self.verify_qr_btn)
 
         preview_card.append(gen_actions)
         body.append(preview_card)
 
         # Input group.
-        input_group = Adw.PreferencesGroup(title="Содержимое")
+        input_group = Adw.PreferencesGroup(title="Content")
 
         self.mode_row = Adw.ComboRow(
-            title="Тип QR-кода",
-            model=Gtk.StringList.new(["Текст или ссылка", "Сеть Wi-Fi"]),
+            title="QR Code Type",
+            model=Gtk.StringList.new(["Text or URL", "Wi-Fi Network"]),
         )
         self.mode_row.connect("notify::selected", self._on_gen_mode_changed)
         input_group.add(self.mode_row)
@@ -474,7 +466,7 @@ class Window(Adw.ApplicationWindow):
         text_scroller.set_child(self.gen_textview)
         text_overlay.set_child(text_scroller)
 
-        self.gen_placeholder = Gtk.Label(label="https://example.com или любой текст…")
+        self.gen_placeholder = Gtk.Label(label="https://example.com or any text…")
         self.gen_placeholder.add_css_class("gen-placeholder")
         self.gen_placeholder.set_halign(Gtk.Align.START)
         self.gen_placeholder.set_valign(Gtk.Align.START)
@@ -487,38 +479,38 @@ class Window(Adw.ApplicationWindow):
         input_group.add(self.text_input_row)
 
         # Wi-Fi input rows (hidden when mode == Text/URL).
-        self.wifi_ssid_row = Adw.EntryRow(title="Название сети (SSID)")
+        self.wifi_ssid_row = Adw.EntryRow(title="Network Name (SSID)")
         self.wifi_ssid_row.set_visible(False)
         self.wifi_ssid_row.connect("changed", self._on_gen_input_changed)
         input_group.add(self.wifi_ssid_row)
 
-        self.wifi_pass_row = Adw.PasswordEntryRow(title="Пароль")
+        self.wifi_pass_row = Adw.PasswordEntryRow(title="Password")
         self.wifi_pass_row.set_visible(False)
         self.wifi_pass_row.connect("changed", self._on_gen_input_changed)
         input_group.add(self.wifi_pass_row)
 
         self.wifi_sec_row = Adw.ComboRow(
-            title="Шифрование",
-            model=Gtk.StringList.new(["WPA / WPA2", "WEP", "Без пароля"]),
+            title="Security",
+            model=Gtk.StringList.new(["WPA / WPA2", "WEP", "None"]),
         )
         self.wifi_sec_row.set_visible(False)
         self.wifi_sec_row.connect("notify::selected", self._on_wifi_security_changed)
         input_group.add(self.wifi_sec_row)
 
-        self.wifi_hidden_row = Adw.SwitchRow(title="Скрытая сеть")
+        self.wifi_hidden_row = Adw.SwitchRow(title="Hidden Network")
         self.wifi_hidden_row.set_visible(False)
         self.wifi_hidden_row.connect("notify::active", self._on_gen_input_changed)
         input_group.add(self.wifi_hidden_row)
 
         body.append(input_group)
 
-        # Parameters group.
-        params_group = Adw.PreferencesGroup(title="Параметры")
+        # Options group.
+        params_group = Adw.PreferencesGroup(title="Options")
         self.ec_row = Adw.ComboRow(
-            title="Коррекция ошибок",
-            subtitle="Запас устойчивости к повреждениям и бликам",
+            title="Error Correction",
+            subtitle="Resilience against damage or glare",
             model=Gtk.StringList.new(
-                ["Низкая (L · 7%)", "Средняя (M · 15%)", "Высокая (Q · 25%)", "Максимальная (H · 30%)"]
+                ["Low (L · 7%)", "Medium (M · 15%)", "Quartile (Q · 25%)", "High (H · 30%)"]
             ),
         )
         self.ec_row.set_selected(1)
@@ -571,7 +563,7 @@ class Window(Adw.ApplicationWindow):
                 self.start_scan(path)
                 return True
         elif isinstance(value, Gdk.Texture):
-            self.start_scan(value, label="Перетащенное изображение")
+            self.start_scan(value, label="Dropped Image")
             return True
         return False
 
@@ -581,16 +573,16 @@ class Window(Adw.ApplicationWindow):
         if self.busy:
             return
         self._stop_camera(clear_view=False)
-        dialog = Gtk.FileDialog(title="Выберите скриншот")
+        dialog = Gtk.FileDialog(title="Select Image")
 
         img_filter = Gtk.FileFilter()
-        img_filter.set_name("Изображения")
+        img_filter.set_name("Images")
         for pattern in ("*.png", "*.jpg", "*.jpeg", "*.webp", "*.avif", "*.heic", "*.bmp", "*.gif", "*.tif", "*.tiff"):
             img_filter.add_pattern(pattern)
             img_filter.add_pattern(pattern.upper())
 
         all_filter = Gtk.FileFilter()
-        all_filter.set_name("Все файлы")
+        all_filter.set_name("All Files")
         all_filter.add_pattern("*")
 
         filters = Gio.ListStore.new(Gtk.FileFilter)
@@ -621,7 +613,7 @@ class Window(Adw.ApplicationWindow):
             self._show_toast(error)
             return
         if source is not None:
-            self.start_scan(source, label="Снимок экрана")
+            self.start_scan(source, label="Screen Capture")
 
     def _on_camera_action(self, _action, _param) -> None:
         if self.busy:
@@ -645,8 +637,8 @@ class Window(Adw.ApplicationWindow):
         self.preview.set_surface(None)
         self.preview.set_outline(())
         self.preview.set_state("scanning")
-        self.compact_title.set_subtitle("Камера")
-        self._set_status("Сканирование с камеры", "Наведите камеру на QR-код…", "scanning")
+        self.compact_title.set_subtitle("Camera")
+        self._set_status("Scanning with Camera", "Point your camera at a QR code…", "scanning")
         self._update_actions()
 
     def _stop_camera(self, clear_view: bool) -> None:
@@ -666,11 +658,11 @@ class Window(Adw.ApplicationWindow):
         self.preview.set_surface(surface)
         self.busy = False
         self.results = results
-        self.compact_title.set_subtitle("Снимок с камеры")
+        self.compact_title.set_subtitle("Camera Snapshot")
         if len(results) > 1:
-            items = [f"QR {i + 1} из {len(results)}" for i in range(len(results))]
+            items = [f"QR {i + 1} of {len(results)}" for i in range(len(results))]
             self.selector_model.splice(0, self.selector_model.get_n_items(), items)
-            self.selector_row.set_subtitle(f"Найдено кодов: {len(results)}")
+            self.selector_row.set_subtitle(f"{len(results)} codes found")
             self.selector_row.set_selected(0)
             self.selector_row.set_visible(True)
         else:
@@ -702,7 +694,7 @@ class Window(Adw.ApplicationWindow):
         elif formats.contain_gtype(Gio.File):
             clipboard.read_value_async(Gio.File, GLib.PRIORITY_DEFAULT, None, self._on_clipboard_file)
         else:
-            self._show_toast("В буфере обмена нет изображения")
+            self._show_toast("No image found in clipboard")
 
     def _on_clipboard_texture(self, clipboard: Gdk.Clipboard, result: Gio.AsyncResult) -> None:
         try:
@@ -710,9 +702,9 @@ class Window(Adw.ApplicationWindow):
         except GLib.Error:
             texture = None
         if texture is not None:
-            self.start_scan(texture, label="Из буфера обмена")
+            self.start_scan(texture, label="From Clipboard")
         else:
-            self._show_toast("В буфере обмена нет изображения")
+            self._show_toast("No image found in clipboard")
 
     def _on_clipboard_files(self, clipboard: Gdk.Clipboard, result: Gio.AsyncResult) -> None:
         try:
@@ -725,7 +717,7 @@ class Window(Adw.ApplicationWindow):
                 if path:
                     self.start_scan(path)
                     return
-        self._show_toast("В буфере обмена нет изображения")
+        self._show_toast("No image found in clipboard")
 
     def _on_clipboard_file(self, clipboard: Gdk.Clipboard, result: Gio.AsyncResult) -> None:
         try:
@@ -737,7 +729,7 @@ class Window(Adw.ApplicationWindow):
             if path:
                 self.start_scan(path)
                 return
-        self._show_toast("В буфере обмена нет изображения")
+        self._show_toast("No image found in clipboard")
 
     def start_scan(self, source: str | Path | Gdk.Texture | bytes, label: str | None = None) -> None:
         if self.busy:
@@ -769,7 +761,7 @@ class Window(Adw.ApplicationWindow):
         self.preview.set_outline(())
         self.preview.set_state("scanning")
 
-        self._set_status("Ищем QR-код…", "Обработка изображения…", "scanning")
+        self._set_status("Scanning for QR Code…", "Analyzing image…", "scanning")
         self._update_actions()
 
         start_scan_async(
@@ -806,9 +798,9 @@ class Window(Adw.ApplicationWindow):
 
         if results:
             if len(results) > 1:
-                items = [f"QR {i + 1} из {len(results)}" for i in range(len(results))]
+                items = [f"QR {i + 1} of {len(results)}" for i in range(len(results))]
                 self.selector_model.splice(0, self.selector_model.get_n_items(), items)
-                self.selector_row.set_subtitle(f"Найдено кодов: {len(results)}")
+                self.selector_row.set_subtitle(f"{len(results)} codes found")
                 self.selector_row.set_selected(0)
                 self.selector_row.set_visible(True)
             else:
@@ -818,8 +810,8 @@ class Window(Adw.ApplicationWindow):
             self.content_row.set_visible(False)
             self.preview_frame.add_css_class("scan-error")
             self.preview.set_state("error")
-            detail = error or "Попробуйте более чёткий снимок или обрежьте область с кодом."
-            self._set_status("QR-код не найден", detail, "error")
+            detail = error or "Try a sharper screenshot or crop closer to the code."
+            self._set_status("No QR Code Found", detail, "error")
 
         self._update_actions()
         return False
@@ -840,11 +832,11 @@ class Window(Adw.ApplicationWindow):
         self.preview.set_state("ready")
 
         if result.url:
-            self._set_status("Ссылка найдена", result.host, "url")
+            self._set_status("Link Found", result.host, "url")
         elif result.wifi_ssid:
-            self._set_status("Сеть Wi-Fi", result.wifi_ssid, "wifi")
+            self._set_status("Wi-Fi Network", result.wifi_ssid, "wifi")
         else:
-            self._set_status("Текст QR-кода", _plural_chars(len(result.text)), "text")
+            self._set_status("QR Code Text", _plural_chars(len(result.text)), "text")
         self._update_actions()
 
     def _current_result(self) -> Result | None:
@@ -915,7 +907,7 @@ class Window(Adw.ApplicationWindow):
         if result is None:
             return
         self.get_clipboard().set(result.text)
-        self._show_toast("Скопировано в буфер обмена")
+        self._show_toast("Copied to clipboard")
 
     def _on_open_url_action(self, _action, _param) -> None:
         result = self._current_result()
@@ -928,7 +920,7 @@ class Window(Adw.ApplicationWindow):
         try:
             launcher.launch_finish(result)
         except GLib.Error:
-            self._show_toast("Не удалось открыть браузер. Скопируйте ссылку.")
+            self._show_toast("Could not open browser. Copy the link instead.")
 
     def _reset_scan_view(self) -> None:
         self._scan_token += 1
@@ -1009,7 +1001,7 @@ class Window(Adw.ApplicationWindow):
         if not payload:
             self._gen_png_bytes = None
             self.qr_picture.set_paintable(None)
-            self.qr_empty_label.set_label("Введите текст или данные Wi-Fi")
+            self.qr_empty_label.set_label("Enter text or Wi-Fi details")
             self.qr_preview_stack.set_visible_child_name("empty")
             self._update_gen_actions()
             return False
@@ -1029,7 +1021,7 @@ class Window(Adw.ApplicationWindow):
         if error or not data:
             self._gen_png_bytes = None
             self.qr_picture.set_paintable(None)
-            self.qr_empty_label.set_label(error or "Не удалось создать QR-код")
+            self.qr_empty_label.set_label(error or "Could not generate QR code")
             self.qr_preview_stack.set_visible_child_name("empty")
         else:
             self._gen_png_bytes = data
@@ -1039,7 +1031,7 @@ class Window(Adw.ApplicationWindow):
                 self.qr_preview_stack.set_visible_child_name("ready")
             except GLib.Error:
                 self._gen_png_bytes = None
-                self.qr_empty_label.set_label("Не удалось отобразить QR-код")
+                self.qr_empty_label.set_label("Could not render QR code")
                 self.qr_preview_stack.set_visible_child_name("empty")
 
         self._update_gen_actions()
@@ -1055,14 +1047,14 @@ class Window(Adw.ApplicationWindow):
     def _on_save_qr_action(self, _action, _param) -> None:
         if not self._gen_payload:
             return
-        dialog = Gtk.FileDialog(title="Сохранить QR-код", initial_name="qr-code.png")
+        dialog = Gtk.FileDialog(title="Save QR Code", initial_name="qr-code.png")
 
         png_filter = Gtk.FileFilter()
-        png_filter.set_name("Изображение PNG (*.png)")
+        png_filter.set_name("PNG Image (*.png)")
         png_filter.add_pattern("*.png")
 
         svg_filter = Gtk.FileFilter()
-        svg_filter.set_name("Векторная графика SVG (*.svg)")
+        svg_filter.set_name("SVG Vector Image (*.svg)")
         svg_filter.add_pattern("*.svg")
 
         filters = Gio.ListStore.new(Gtk.FileFilter)
@@ -1084,7 +1076,7 @@ class Window(Adw.ApplicationWindow):
             return
         try:
             export_qr_file(self._gen_payload, path, ec_level=self._current_ec_level(), size=1024)
-            self._show_toast(f"Сохранено: {Path(path).name}")
+            self._show_toast(f"Saved {Path(path).name}")
         except (OSError, ValueError) as error:
             self._show_toast(str(error))
 
@@ -1094,40 +1086,40 @@ class Window(Adw.ApplicationWindow):
         try:
             texture = Gdk.Texture.new_from_bytes(GLib.Bytes.new(self._gen_png_bytes))
             self.get_clipboard().set(texture)
-            self._show_toast("QR-код скопирован в буфер обмена")
+            self._show_toast("QR code copied to clipboard")
         except GLib.Error:
-            self._show_toast("Не удалось скопировать QR-код")
+            self._show_toast("Could not copy QR code")
 
     def _on_scan_generated_action(self, _action, _param) -> None:
         if not self._gen_png_bytes:
             return
-        self.start_scan(self._gen_png_bytes, label="Созданный QR-код")
+        self.start_scan(self._gen_png_bytes, label="Generated QR Code")
 
     # --- Dialogs & feedback ---
 
     def _on_shortcuts_action(self, _action, _param) -> None:
         dialog = Adw.ShortcutsDialog()
 
-        scan_section = Adw.ShortcutsSection(title="Сканирование")
-        scan_section.add(Adw.ShortcutsItem.new("Выбрать файл", "<Ctrl>O"))
-        scan_section.add(Adw.ShortcutsItem.new("Снять область экрана", "<Ctrl><Shift>S"))
-        scan_section.add(Adw.ShortcutsItem.new("Вставить скриншот", "<Ctrl>V"))
-        scan_section.add(Adw.ShortcutsItem.new("Сканировать с камеры", "<Ctrl>K"))
-        scan_section.add(Adw.ShortcutsItem.new("Очистить", "Escape"))
+        scan_section = Adw.ShortcutsSection(title="Scanning")
+        scan_section.add(Adw.ShortcutsItem.new("Open File", "<Ctrl>O"))
+        scan_section.add(Adw.ShortcutsItem.new("Capture Screen Region", "<Ctrl><Shift>S"))
+        scan_section.add(Adw.ShortcutsItem.new("Paste Screenshot", "<Ctrl>V"))
+        scan_section.add(Adw.ShortcutsItem.new("Scan with Camera", "<Ctrl>K"))
+        scan_section.add(Adw.ShortcutsItem.new("Clear", "Escape"))
         dialog.add(scan_section)
 
-        result_section = Adw.ShortcutsSection(title="Результат и генерация")
-        result_section.add(Adw.ShortcutsItem.new("Копировать текст QR-кода", "<Ctrl><Shift>C"))
-        result_section.add(Adw.ShortcutsItem.new("Открыть ссылку", "<Ctrl>Return"))
-        result_section.add(Adw.ShortcutsItem.new("Сохранить созданный QR-код", "<Ctrl>S"))
+        result_section = Adw.ShortcutsSection(title="Results & Creation")
+        result_section.add(Adw.ShortcutsItem.new("Copy Decoded Content", "<Ctrl><Shift>C"))
+        result_section.add(Adw.ShortcutsItem.new("Open Link", "<Ctrl>Return"))
+        result_section.add(Adw.ShortcutsItem.new("Save Generated QR Code", "<Ctrl>S"))
         dialog.add(result_section)
 
-        app_section = Adw.ShortcutsSection(title="Приложение")
-        app_section.add(Adw.ShortcutsItem.new("Вкладка «Сканировать»", "<Alt>1"))
-        app_section.add(Adw.ShortcutsItem.new("Вкладка «Создать»", "<Alt>2"))
-        app_section.add(Adw.ShortcutsItem.new("Комбинации клавиш", "<Ctrl>question"))
-        app_section.add(Adw.ShortcutsItem.new("Закрыть окно", "<Ctrl>W"))
-        app_section.add(Adw.ShortcutsItem.new("Выход", "<Ctrl>Q"))
+        app_section = Adw.ShortcutsSection(title="Application")
+        app_section.add(Adw.ShortcutsItem.new("Switch to Scan", "<Alt>1"))
+        app_section.add(Adw.ShortcutsItem.new("Switch to Create", "<Alt>2"))
+        app_section.add(Adw.ShortcutsItem.new("Keyboard Shortcuts", "<Ctrl>question"))
+        app_section.add(Adw.ShortcutsItem.new("Close Window", "<Ctrl>W"))
+        app_section.add(Adw.ShortcutsItem.new("Quit", "<Ctrl>Q"))
         dialog.add(app_section)
 
         dialog.present(self)
@@ -1141,7 +1133,7 @@ class Window(Adw.ApplicationWindow):
             website="https://github.com/FPP-Labs/QR_PC",
             issue_url="https://github.com/FPP-Labs/QR_PC/issues",
             comments=(
-                "Сканирует и создаёт QR-коды полностью локально через ZXing."
+                "Scan and create QR codes completely offline using ZXing."
             ),
             developers=["FPP-Labs"],
         )

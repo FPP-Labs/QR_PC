@@ -35,9 +35,9 @@ def build_wifi_payload(ssid: str, password: str, security: str, hidden: bool) ->
 
 def _run_zxing_writer(text: str, ec_level: str, output_path: Path, size: int | None) -> None:
     if not text:
-        raise ValueError("Введите текст для создания QR-кода.")
+        raise ValueError("Enter text to generate a QR code.")
     if len(text.encode("utf-8")) > MAX_QR_BYTES:
-        raise ValueError("Слишком длинный текст для одного QR-кода.")
+        raise ValueError("Text is too long for a single QR code.")
 
     level = ec_level if ec_level in EC_LEVELS else "M"
     cmd = ["ZXingWriter", "-options", f"ecLevel={level}"]
@@ -55,8 +55,8 @@ def _run_zxing_writer(text: str, ec_level: str, output_path: Path, size: int | N
     if process.returncode != 0 or not output_path.exists():
         detail = process.stderr.strip()
         if "too large" in detail.lower() or "data" in detail.lower():
-            raise ValueError("Слишком много данных для выбранного уровня коррекции ошибок.")
-        raise ValueError(detail or "Не удалось создать QR-код.")
+            raise ValueError("Too much data for the selected error correction level.")
+        raise ValueError(detail or "Could not generate QR code.")
 
 
 def generate_qr_png(text: str, ec_level: str = "M", size: int = 640) -> bytes:
@@ -99,9 +99,9 @@ def generate_qr_async(
             data = generate_qr_png(text, ec_level=ec_level, size=size)
             GLib.idle_add(on_done, data, "")
         except FileNotFoundError:
-            GLib.idle_add(on_done, None, "Для генерации нужен пакет zxing-cpp.")
+            GLib.idle_add(on_done, None, "The zxing-cpp package is required for generation.")
         except subprocess.TimeoutExpired:
-            GLib.idle_add(on_done, None, "Генерация QR-кода заняла слишком много времени.")
+            GLib.idle_add(on_done, None, "QR code generation timed out.")
         except (OSError, ValueError, RuntimeError) as error:
             GLib.idle_add(on_done, None, str(error))
 
