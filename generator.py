@@ -1,6 +1,7 @@
 import base64
 from collections.abc import Callable
 from dataclasses import dataclass
+from functools import lru_cache
 from html import escape as xml_escape
 import io
 from math import pi
@@ -18,6 +19,7 @@ from gi.repository import GdkPixbuf, GLib
 
 EC_LEVELS = ("L", "M", "Q", "H")
 MAX_QR_BYTES = 2900
+PREVIEW_URL = "https://github.com/FPP-Labs"
 
 MODULE_STYLES: tuple[tuple[str, str], ...] = (
     ("square", "Classic"),
@@ -118,13 +120,11 @@ def build_wifi_payload(ssid: str, password: str, security: str, hidden: bool) ->
     return "WIFI:" + ";".join(parts) + ";;"
 
 
-def generate_qr_matrix(text: str, ec_level: str = "M") -> list[list[bool]]:
-    if not text:
-        raise ValueError("Enter text to generate a QR code.")
-    if len(text.encode("utf-8")) > MAX_QR_BYTES:
-        raise ValueError("Text is too long for a single QR code.")
+_MATRIX_LOCK = threading.Lock()
 
-    level = ec_level if ec_level in EC_LEVELS else "M"
+
+@lru_cache(maxsize=48)
+def _generate_qr_matrix_cached(text: str, level: str) -> tuple[tuple[bool, ...], ...]:
     with TemporaryDirectory(prefix="qr-pc-gen-") as directory:
         out_path = Path(directory) / "matrix.png"
         process = subprocess.run(
@@ -146,10 +146,21 @@ def generate_qr_matrix(text: str, ec_level: str = "M") -> list[list[bool]]:
         n_channels = pixbuf.get_n_channels()
         rowstride = pixbuf.get_rowstride()
         pixels = pixbuf.get_pixels()
-        return [
-            [pixels[y * rowstride + x * n_channels] < 128 for x in range(width)]
+        return tuple(
+            tuple(pixels[y * rowstride + x * n_channels] < 128 for x in range(width))
             for y in range(height)
-        ]
+        )
+
+
+def generate_qr_matrix(text: str, ec_level: str = "M") -> tuple[tuple[bool, ...], ...]:
+    if not text:
+        raise ValueError("Enter text to generate a QR code.")
+    if len(text.encode("utf-8")) > MAX_QR_BYTES:
+        raise ValueError("Text is too long for a single QR code.")
+
+    level = ec_level if ec_level in EC_LEVELS else "M"
+    with _MATRIX_LOCK:
+        return _generate_qr_matrix_cached(text, level)
 
 
 def _is_finder_module(x: int, y: int, n: int) -> bool:

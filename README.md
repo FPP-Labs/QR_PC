@@ -12,6 +12,7 @@ QR PC scans and generates styled QR codes completely offline using `zxing-cpp` (
 
 ### Create (`Alt+2`)
 - Live QR code generation for **Text or URL** and **Wi-Fi Networks** (SSID, password, WPA/WEP/None, hidden network).
+- **Visual style pickers**: clicking Module Style, Corner Eyes, Frame, or Color Theme opens a live visual gallery of scannable QR examples (linking to `https://github.com/FPP-Labs`), with live mini-thumbnails right in the Appearance list.
 - **8 module / bar styles**: Classic, Rounded, Dots, Fluid, Horizontal Bars, Vertical Bars, Diamonds, and Classy Leaf.
 - **6 corner eye styles**: Square, Rounded, Circle, Squircle, Leaf, and Square + Dot.
 - **7 outer frame styles**: None, Thin Border, Viewfinder, Bottom Label, Top Label, Card Badge, and Polaroid (with custom frame label text).

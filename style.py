@@ -58,4 +58,38 @@ textview.gen-textview text {
     border: 1px dashed var(--card-shade-color);
     padding: 18px;
 }
+
+.style-thumb {
+    border-radius: 8px;
+    border: 1px solid var(--card-shade-color);
+    background-color: #ffffff;
+}
+
+button.style-card {
+    padding: 12px 10px 10px 10px;
+    border-radius: 14px;
+    background-color: var(--card-bg-color);
+    box-shadow: 0 0 0 1px var(--card-shade-color);
+    transition: background-color 150ms ease, box-shadow 150ms ease;
+}
+
+button.style-card:hover {
+    background-color: color-mix(in srgb, var(--accent-bg-color) 8%, var(--card-bg-color));
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent-bg-color) 45%, transparent);
+}
+
+button.style-card.style-card-selected {
+    background-color: color-mix(in srgb, var(--accent-bg-color) 12%, var(--card-bg-color));
+    box-shadow: 0 0 0 2px var(--accent-bg-color);
+}
+
+.style-card-preview {
+    border-radius: 10px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14);
+}
+
+.style-card-title {
+    font-size: 0.92em;
+    font-weight: 600;
+}
 """

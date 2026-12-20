@@ -29,6 +29,7 @@ from generator import (
 from scan_view import ScanView
 from scanner import Result, start_scan_async
 from style import STYLE
+from style_picker import StylePickerDialog, render_preview_texture_async
 
 APP_ID = "io.github.fpplabs.QrPc"
 APP_NAME = "QR PC"
@@ -78,6 +79,11 @@ class Window(Adw.ApplicationWindow):
         self._custom_logo_png: bytes | None = None
         self._custom_logo_name = ""
 
+        self._module_style = "square"
+        self._eye_style = "square"
+        self._frame_style = "none"
+        self._theme_id = "classic"
+
         self.camera = CameraScanner(
             on_frame=self._on_camera_frame,
             on_detected=self._on_camera_detected,
@@ -89,6 +95,7 @@ class Window(Adw.ApplicationWindow):
         self._setup_drop_target()
         self._update_actions()
         self._update_gen_actions()
+        self._refresh_style_thumbnails()
 
         self.connect("close-request", self._on_close_request)
 
@@ -552,30 +559,22 @@ class Window(Adw.ApplicationWindow):
 
         body.append(input_group)
 
-        # Appearance group.
+        # Appearance group (visual picker rows with live QR thumbnails).
         style_group = Adw.PreferencesGroup(title="Appearance")
 
-        self.module_row = Adw.ComboRow(
-            title="Module Style",
-            subtitle="Shape of the inner QR bars and dots",
-            model=Gtk.StringList.new([label for _id, label in MODULE_STYLES]),
+        self.module_row, self.module_thumb = self._make_visual_picker_row(
+            "Module Style", "Classic", self._open_module_picker
         )
-        self.module_row.connect("notify::selected", self._on_style_changed)
         style_group.add(self.module_row)
 
-        self.eye_row = Adw.ComboRow(
-            title="Corner Eyes",
-            subtitle="Style of the three corner finder patterns",
-            model=Gtk.StringList.new([label for _id, label in EYE_STYLES]),
+        self.eye_row, self.eye_thumb = self._make_visual_picker_row(
+            "Corner Eyes", "Square", self._open_eye_picker
         )
-        self.eye_row.connect("notify::selected", self._on_style_changed)
         style_group.add(self.eye_row)
 
-        self.frame_row = Adw.ComboRow(
-            title="Frame",
-            model=Gtk.StringList.new([label for _id, label in FRAME_STYLES]),
+        self.frame_row, self.frame_thumb = self._make_visual_picker_row(
+            "Frame", "None", self._open_frame_picker
         )
-        self.frame_row.connect("notify::selected", self._on_frame_changed)
         style_group.add(self.frame_row)
 
         self.frame_text_row = Adw.EntryRow(title="Frame Label")
@@ -584,11 +583,9 @@ class Window(Adw.ApplicationWindow):
         self.frame_text_row.connect("changed", self._on_style_changed)
         style_group.add(self.frame_text_row)
 
-        self.theme_row = Adw.ComboRow(
-            title="Color Theme",
-            model=Gtk.StringList.new([item[1] for item in COLOR_THEMES]),
+        self.theme_row, self.theme_thumb = self._make_visual_picker_row(
+            "Color Theme", "Classic Black", self._open_theme_picker
         )
-        self.theme_row.connect("notify::selected", self._on_theme_changed)
         style_group.add(self.theme_row)
 
         color_dialog = Gtk.ColorDialog(with_alpha=False)
@@ -1146,27 +1143,208 @@ class Window(Adw.ApplicationWindow):
             self._schedule_favicon_fetch()
         self._schedule_qr_generation()
 
-    def _on_style_changed(self, *_args) -> None:
+    def _make_visual_picker_row(
+        self, title: str, initial_subtitle: str, on_activate
+    ) -> tuple[Adw.ActionRow, Gtk.Picture]:
+        row = Adw.ActionRow(title=title, subtitle=initial_subtitle)
+        row.set_activatable(True)
+        row.connect("activated", lambda *_: on_activate())
+
+        thumb_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        thumb_box.add_css_class("style-thumb")
+        thumb_box.set_overflow(Gtk.Overflow.HIDDEN)
+        thumb_box.set_valign(Gtk.Align.CENTER)
+        thumb_box.set_size_request(40, 40)
+
+        pic = Gtk.Picture()
+        pic.set_size_request(40, 40)
+        pic.set_can_shrink(True)
+        pic.set_content_fit(Gtk.ContentFit.CONTAIN)
+        thumb_box.append(pic)
+        row.add_prefix(thumb_box)
+
+        chevron = Gtk.Image.new_from_icon_name("go-next-symbolic")
+        chevron.add_css_class("dim-label")
+        chevron.set_valign(Gtk.Align.CENTER)
+        row.add_suffix(chevron)
+        return row, pic
+
+    def _current_colors(self) -> tuple[str, str, str, str]:
+        if self._theme_id == "custom":
+            fg = _rgba_to_hex(self.fg_color_btn.get_rgba())
+            return (fg, fg, _rgba_to_hex(self.eye_color_btn.get_rgba()), _rgba_to_hex(self.bg_color_btn.get_rgba()))
+        for item in COLOR_THEMES:
+            if item[0] == self._theme_id:
+                return (item[2], item[3], item[4], item[5])
+        return ("#111111", "#111111", "#111111", "#ffffff")
+
+    def _refresh_style_thumbnails(self) -> None:
+        fg1, fg2, eye_col, bg_col = self._current_colors()
+        base = QrStyle(
+            module_style=self._module_style,
+            eye_style=self._eye_style,
+            frame_style="none",
+            fg_color=fg1,
+            fg_color2=fg2,
+            eye_color=eye_col,
+            bg_color=bg_col,
+        )
+        framed = QrStyle(
+            module_style=self._module_style,
+            eye_style=self._eye_style,
+            frame_style=self._frame_style,
+            frame_text=self.frame_text_row.get_text(),
+            fg_color=fg1,
+            fg_color2=fg2,
+            eye_color=eye_col,
+            bg_color=bg_col,
+        )
+        render_preview_texture_async(base, 120, self.module_thumb.set_paintable)
+        render_preview_texture_async(base, 120, self.eye_thumb.set_paintable)
+        render_preview_texture_async(framed, 120, self.frame_thumb.set_paintable)
+        render_preview_texture_async(base, 120, self.theme_thumb.set_paintable)
+
+    def _open_module_picker(self) -> None:
+        fg1, fg2, eye_col, bg_col = self._current_colors()
+        options = [
+            (
+                opt_id,
+                label,
+                QrStyle(
+                    module_style=opt_id,
+                    eye_style=self._eye_style,
+                    frame_style="none",
+                    fg_color=fg1,
+                    fg_color2=fg2,
+                    eye_color=eye_col,
+                    bg_color=bg_col,
+                ),
+            )
+            for opt_id, label in MODULE_STYLES
+        ]
+        dialog = StylePickerDialog(
+            "Module Style", options, self._module_style, self.select_module_style
+        )
+        dialog.present(self)
+
+    def _open_eye_picker(self) -> None:
+        fg1, fg2, eye_col, bg_col = self._current_colors()
+        options = [
+            (
+                opt_id,
+                label,
+                QrStyle(
+                    module_style=self._module_style,
+                    eye_style=opt_id,
+                    frame_style="none",
+                    fg_color=fg1,
+                    fg_color2=fg2,
+                    eye_color=eye_col,
+                    bg_color=bg_col,
+                ),
+            )
+            for opt_id, label in EYE_STYLES
+        ]
+        dialog = StylePickerDialog(
+            "Corner Eyes", options, self._eye_style, self.select_eye_style
+        )
+        dialog.present(self)
+
+    def _open_frame_picker(self) -> None:
+        fg1, fg2, eye_col, bg_col = self._current_colors()
+        label_text = self.frame_text_row.get_text() or "SCAN ME"
+        options = [
+            (
+                opt_id,
+                label,
+                QrStyle(
+                    module_style=self._module_style,
+                    eye_style=self._eye_style,
+                    frame_style=opt_id,
+                    frame_text=label_text,
+                    fg_color=fg1,
+                    fg_color2=fg2,
+                    eye_color=eye_col,
+                    bg_color=bg_col,
+                ),
+            )
+            for opt_id, label in FRAME_STYLES
+        ]
+        dialog = StylePickerDialog(
+            "Frame", options, self._frame_style, self.select_frame_style, tall_previews=True
+        )
+        dialog.present(self)
+
+    def _open_theme_picker(self) -> None:
+        options = []
+        for theme_id, label, fg1, fg2, eye_col, bg_col in COLOR_THEMES:
+            if theme_id == "custom":
+                fg = _rgba_to_hex(self.fg_color_btn.get_rgba())
+                fg1, fg2 = fg, fg
+                eye_col = _rgba_to_hex(self.eye_color_btn.get_rgba())
+                bg_col = _rgba_to_hex(self.bg_color_btn.get_rgba())
+            options.append(
+                (
+                    theme_id,
+                    label,
+                    QrStyle(
+                        module_style=self._module_style,
+                        eye_style=self._eye_style,
+                        frame_style=self._frame_style,
+                        frame_text=self.frame_text_row.get_text() or "SCAN ME",
+                        fg_color=fg1,
+                        fg_color2=fg2,
+                        eye_color=eye_col,
+                        bg_color=bg_col,
+                    ),
+                )
+            )
+        dialog = StylePickerDialog(
+            "Color Theme",
+            options,
+            self._theme_id,
+            self.select_theme,
+            tall_previews=self._frame_style in LABELED_FRAMES,
+        )
+        dialog.present(self)
+
+    def select_module_style(self, style_id: str) -> None:
+        self._module_style = style_id
+        label = dict(MODULE_STYLES).get(style_id, style_id)
+        self.module_row.set_subtitle(label)
+        self._refresh_style_thumbnails()
         self._schedule_qr_generation()
 
-    def _on_frame_changed(self, row: Adw.ComboRow, _pspec) -> None:
-        idx = row.get_selected()
-        frame_id = FRAME_STYLES[idx][0] if 0 <= idx < len(FRAME_STYLES) else "none"
+    def select_eye_style(self, style_id: str) -> None:
+        self._eye_style = style_id
+        label = dict(EYE_STYLES).get(style_id, style_id)
+        self.eye_row.set_subtitle(label)
+        self._refresh_style_thumbnails()
+        self._schedule_qr_generation()
+
+    def select_frame_style(self, frame_id: str) -> None:
+        self._frame_style = frame_id
+        label = dict(FRAME_STYLES).get(frame_id, frame_id)
+        self.frame_row.set_subtitle(label)
         has_label = frame_id in LABELED_FRAMES
         self.frame_text_row.set_visible(has_label)
-        if has_label:
-            self.qr_picture.set_size_request(240, 286)
-        else:
-            self.qr_picture.set_size_request(240, 240)
+        self.qr_picture.set_size_request(240, 286 if has_label else 240)
+        self._refresh_style_thumbnails()
         self._schedule_qr_generation()
 
-    def _on_theme_changed(self, row: Adw.ComboRow, _pspec) -> None:
-        idx = row.get_selected()
-        theme_id = COLOR_THEMES[idx][0] if 0 <= idx < len(COLOR_THEMES) else "classic"
+    def select_theme(self, theme_id: str) -> None:
+        self._theme_id = theme_id
+        label = next((item[1] for item in COLOR_THEMES if item[0] == theme_id), theme_id)
+        self.theme_row.set_subtitle(label)
         is_custom = theme_id == "custom"
         self.fg_color_row.set_visible(is_custom)
         self.eye_color_row.set_visible(is_custom)
         self.bg_color_row.set_visible(is_custom)
+        self._refresh_style_thumbnails()
+        self._schedule_qr_generation()
+
+    def _on_style_changed(self, *_args) -> None:
+        self._refresh_style_thumbnails()
         self._schedule_qr_generation()
 
     def _on_logo_mode_changed(self, row: Adw.ComboRow, _pspec) -> None:
@@ -1257,25 +1435,9 @@ class Window(Adw.ApplicationWindow):
             self._show_toast(str(error))
 
     def _current_qr_style(self) -> QrStyle:
-        m_idx = self.module_row.get_selected()
-        e_idx = self.eye_row.get_selected()
-        f_idx = self.frame_row.get_selected()
-        t_idx = self.theme_row.get_selected()
         l_mode = self.logo_mode_row.get_selected()
         s_idx = self.logo_shape_row.get_selected()
-
-        module_style = MODULE_STYLES[m_idx][0] if 0 <= m_idx < len(MODULE_STYLES) else "square"
-        eye_style = EYE_STYLES[e_idx][0] if 0 <= e_idx < len(EYE_STYLES) else "square"
-        frame_style = FRAME_STYLES[f_idx][0] if 0 <= f_idx < len(FRAME_STYLES) else "none"
-        theme = COLOR_THEMES[t_idx] if 0 <= t_idx < len(COLOR_THEMES) else COLOR_THEMES[0]
-
-        if theme[0] == "custom":
-            fg1 = _rgba_to_hex(self.fg_color_btn.get_rgba())
-            fg2 = fg1
-            eye_col = _rgba_to_hex(self.eye_color_btn.get_rgba())
-            bg_col = _rgba_to_hex(self.bg_color_btn.get_rgba())
-        else:
-            _, _, fg1, fg2, eye_col, bg_col = theme
+        fg1, fg2, eye_col, bg_col = self._current_colors()
 
         logo_png: bytes | None = None
         logo_wifi = False
@@ -1287,9 +1449,9 @@ class Window(Adw.ApplicationWindow):
             logo_wifi = True
 
         return QrStyle(
-            module_style=module_style,
-            eye_style=eye_style,
-            frame_style=frame_style,
+            module_style=self._module_style,
+            eye_style=self._eye_style,
+            frame_style=self._frame_style,
             frame_text=self.frame_text_row.get_text(),
             fg_color=fg1,
             fg_color2=fg2,
