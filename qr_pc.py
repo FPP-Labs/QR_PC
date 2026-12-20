@@ -364,19 +364,30 @@ class Window(Adw.ApplicationWindow):
         self.qr_preview_stack.set_transition_duration(150)
         self.qr_preview_stack.set_halign(Gtk.Align.CENTER)
 
-        empty_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        empty_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         empty_box.add_css_class("qr-empty-box")
+        empty_box.set_size_request(240, 240)
         empty_box.set_valign(Gtk.Align.CENTER)
         empty_box.set_halign(Gtk.Align.CENTER)
+
+        empty_inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        empty_inner.set_valign(Gtk.Align.CENTER)
+        empty_inner.set_halign(Gtk.Align.CENTER)
+        empty_inner.set_vexpand(True)
+        empty_inner.set_hexpand(True)
+
         empty_icon = Gtk.Image.new_from_icon_name("qr-pc-symbolic")
         empty_icon.set_pixel_size(64)
         empty_icon.add_css_class("dim-label")
-        empty_box.append(empty_icon)
+        empty_inner.append(empty_icon)
+
         self.qr_empty_label = Gtk.Label(label="Enter text or Wi-Fi details")
         self.qr_empty_label.add_css_class("dim-label")
         self.qr_empty_label.set_wrap(True)
         self.qr_empty_label.set_justify(Gtk.Justification.CENTER)
-        empty_box.append(self.qr_empty_label)
+        empty_inner.append(self.qr_empty_label)
+
+        empty_box.append(empty_inner)
         self.qr_preview_stack.add_named(empty_box, "empty")
 
         paper = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)

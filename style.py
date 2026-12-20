@@ -55,8 +55,6 @@ textview.gen-textview text {
 }
 
 .qr-empty-box {
-    min-width: 220px;
-    min-height: 220px;
     border-radius: 14px;
     margin: 8px;
     border: 1px dashed var(--card-shade-color);
