@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DIST_DIR="$ROOT_DIR/dist"
-APP_ID="io.github.fpp_labs.QrPc"
+APP_ID="io.github.fpp_labs.QR_PC"
 VERSION="$(awk -F= '/^pkgver=/{print $2}' "$ROOT_DIR/PKGBUILD")"
 RELEASE="$(awk -F= '/^pkgrel=/{print $2}' "$ROOT_DIR/PKGBUILD")"
 

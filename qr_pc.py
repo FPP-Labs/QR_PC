@@ -31,11 +31,11 @@ from scanner import Result, start_scan_async
 from style import STYLE
 from style_picker import StylePickerDialog, render_preview_texture_async
 
-APP_ID = "io.github.fpp_labs.QrPc"
+APP_ID = "io.github.fpp_labs.QR_PC"
 APP_NAME = "QR PC"
-APP_VERSION = "1.0.1"
-APP_ICON = "io.github.fpp_labs.QrPc"
-APP_SYMBOLIC_ICON = "io.github.fpp_labs.QrPc-symbolic"
+APP_VERSION = "1.0.2"
+APP_ICON = "io.github.fpp_labs.QR_PC"
+APP_SYMBOLIC_ICON = "io.github.fpp_labs.QR_PC-symbolic"
 MIN_SCAN_MS = 750
 
 WIFI_SECURITIES = ("WPA", "WEP", "nopass")

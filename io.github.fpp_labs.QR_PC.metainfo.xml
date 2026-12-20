@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>io.github.fpp_labs.QrPc</id>
+  <id>io.github.fpp_labs.QR_PC</id>
   <name>QR PC</name>
   <summary>Scan and design custom QR codes</summary>
 
@@ -11,7 +11,7 @@
     <name>FPP-Labs</name>
   </developer>
 
-  <launchable type="desktop-id">io.github.fpp_labs.QrPc.desktop</launchable>
+  <launchable type="desktop-id">io.github.fpp_labs.QR_PC.desktop</launchable>
 
   <description>
     <p>
@@ -69,6 +69,11 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="1.0.2" date="2026-12-20">
+      <description>
+        <p>Aligned Application ID to io.github.fpp_labs.QR_PC to match the repository URL for Flathub verification.</p>
+      </description>
+    </release>
     <release version="1.0.1" date="2026-12-20">
       <description>
         <p>Added AppStream metadata, MIT license, reverse-DNS App ID alignment, and PipeWire camera portal support for sandboxed environments.</p>
