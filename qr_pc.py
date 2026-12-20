@@ -348,6 +348,7 @@ class Window(Adw.ApplicationWindow):
 
         clamp = Adw.Clamp(maximum_size=680, tightening_threshold=500)
         body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
+        body.set_valign(Gtk.Align.START)
         body.set_margin_top(6)
         body.set_margin_bottom(24)
         body.set_margin_start(18)
@@ -358,17 +359,20 @@ class Window(Adw.ApplicationWindow):
         preview_card.add_css_class("card")
         preview_card.add_css_class("qr-preview-card")
         preview_card.set_halign(Gtk.Align.FILL)
+        preview_card.set_vexpand(False)
 
         self.qr_preview_stack = Gtk.Stack()
         self.qr_preview_stack.set_transition_type(Gtk.StackTransitionType.CROSSFADE)
         self.qr_preview_stack.set_transition_duration(150)
         self.qr_preview_stack.set_halign(Gtk.Align.CENTER)
+        self.qr_preview_stack.set_vexpand(False)
 
         empty_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         empty_box.add_css_class("qr-empty-box")
         empty_box.set_size_request(240, 240)
         empty_box.set_valign(Gtk.Align.CENTER)
         empty_box.set_halign(Gtk.Align.CENTER)
+        empty_box.set_vexpand(False)
 
         empty_inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         empty_inner.set_valign(Gtk.Align.CENTER)
@@ -377,7 +381,7 @@ class Window(Adw.ApplicationWindow):
         empty_inner.set_hexpand(True)
 
         empty_icon = Gtk.Image.new_from_icon_name("qr-pc-symbolic")
-        empty_icon.set_pixel_size(64)
+        empty_icon.set_pixel_size(88)
         empty_icon.add_css_class("dim-label")
         empty_inner.append(empty_icon)
 
