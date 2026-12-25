@@ -1,4 +1,5 @@
 from collections.abc import Callable
+import hashlib
 import threading
 
 import gi
@@ -15,20 +16,29 @@ _TEXTURE_CACHE: dict[tuple, Gdk.Texture] = {}
 
 
 def _style_cache_key(style: QrStyle, size: int) -> tuple:
+    frame_text = (
+        (style.frame_text or "SCAN ME").strip()[:28]
+        if style.frame_style in LABELED_FRAMES
+        else ""
+    )
+    logo_digest = (
+        hashlib.blake2b(style.logo_png, digest_size=16).digest()
+        if style.logo_png
+        else b""
+    )
     return (
         size,
         style.module_style,
         style.eye_style,
         style.frame_style,
-        style.frame_text,
+        frame_text,
         style.fg_color,
         style.fg_color2,
         style.eye_color,
         style.bg_color,
         style.logo_shape,
         style.logo_wifi,
-        bool(style.logo_png),
-        len(style.logo_png) if style.logo_png else 0,
+        logo_digest,
     )
 
 

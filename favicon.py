@@ -1,4 +1,6 @@
+from collections import OrderedDict
 from collections.abc import Callable
+import ipaddress
 from pathlib import Path
 import threading
 from urllib.error import URLError
@@ -11,9 +13,61 @@ gi.require_version("GdkPixbuf", "2.0")
 gi.require_version("GLib", "2.0")
 from gi.repository import GdkPixbuf, GLib
 
-_USER_AGENT = "QR-PC/1.0 (+https://github.com/FPP-Labs/QR_PC)"
+_USER_AGENT = "QR-PC/1.0.2 (+https://github.com/FPP-Labs/QR_PC)"
 _MAX_DOWNLOAD_BYTES = 2 * 1024 * 1024
-_FAVICON_CACHE: dict[str, bytes] = {}
+_MAX_CACHE_ENTRIES = 64
+_LOCAL_SUFFIXES = (
+    ".local",
+    ".localhost",
+    ".internal",
+    ".lan",
+    ".home",
+    ".home.arpa",
+    ".localdomain",
+    ".corp",
+    ".intranet",
+    ".arpa",
+)
+_FAVICON_CACHE: OrderedDict[str, bytes] = OrderedDict()
+_CACHE_LOCK = threading.Lock()
+
+
+def _cache_get(domain: str) -> bytes | None:
+    with _CACHE_LOCK:
+        data = _FAVICON_CACHE.get(domain)
+        if data is not None:
+            _FAVICON_CACHE.move_to_end(domain)
+        return data
+
+
+def _cache_put(domain: str, data: bytes) -> None:
+    with _CACHE_LOCK:
+        _FAVICON_CACHE[domain] = data
+        _FAVICON_CACHE.move_to_end(domain)
+        while len(_FAVICON_CACHE) > _MAX_CACHE_ENTRIES:
+            _FAVICON_CACHE.popitem(last=False)
+
+
+def _cache_pop(domain: str) -> None:
+    with _CACHE_LOCK:
+        _FAVICON_CACHE.pop(domain, None)
+
+
+def _is_public_hostname(host: str) -> bool:
+    if not host or "." not in host or len(host) > 253:
+        return False
+    try:
+        ipaddress.ip_address(host)
+        return False
+    except ValueError:
+        pass
+    if host == "localhost" or any(host.endswith(suffix) for suffix in _LOCAL_SUFFIXES):
+        return False
+    labels = host.split(".")
+    for label in labels:
+        if not label or len(label) > 63 or label.startswith("-") or label.endswith("-"):
+            return False
+    return True
 
 
 def extract_domain(text: str) -> str:
@@ -30,7 +84,7 @@ def extract_domain(text: str) -> str:
     if parsed.scheme.lower() not in {"http", "https"} or not parsed.hostname:
         return ""
     host = parsed.hostname.lower().strip(".")
-    if "." not in host:
+    if not _is_public_hostname(host):
         return ""
     return host
 
@@ -95,8 +149,11 @@ def _download_bytes(url: str, timeout: float = 4.0) -> bytes | None:
 
 
 def fetch_favicon_sync(domain: str) -> bytes | None:
-    if domain in _FAVICON_CACHE:
-        return _FAVICON_CACHE[domain]
+    if not _is_public_hostname(domain):
+        return None
+    cached = _cache_get(domain)
+    if cached is not None:
+        return cached
 
     encoded = quote(domain, safe="")
     candidates = (
@@ -111,7 +168,7 @@ def fetch_favicon_sync(domain: str) -> bytes | None:
             continue
         png = _decode_bytes_to_logo_png(raw)
         if png is not None:
-            _FAVICON_CACHE[domain] = png
+            _cache_put(domain, png)
             return png
     return None
 
@@ -122,10 +179,12 @@ def fetch_favicon_async(
     force: bool = False,
 ) -> None:
     if force:
-        _FAVICON_CACHE.pop(domain, None)
-    elif domain in _FAVICON_CACHE:
-        GLib.idle_add(on_done, domain, _FAVICON_CACHE[domain], "")
-        return
+        _cache_pop(domain)
+    else:
+        cached = _cache_get(domain)
+        if cached is not None:
+            GLib.idle_add(on_done, domain, cached, "")
+            return
 
     def worker() -> None:
         png = fetch_favicon_sync(domain)

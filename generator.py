@@ -18,6 +18,7 @@ gi.require_version("GLib", "2.0")
 from gi.repository import GdkPixbuf, GLib
 
 EC_LEVELS = ("L", "M", "Q", "H")
+EXPORT_FORMATS = ("png", "svg")
 MAX_QR_BYTES = 2900
 PREVIEW_URL = "https://github.com/FPP-Labs"
 
@@ -1088,20 +1089,68 @@ def generate_qr_svg(text: str, ec_level: str = "M", style: QrStyle | None = None
     return render_qr_svg(text, ec_level=ec_level, style=style)
 
 
+def normalize_export_path(
+    dest: str | Path, default_format: str = "png"
+) -> tuple[Path, str]:
+    dest_path = Path(dest)
+    fmt = default_format.lower() if default_format.lower() in EXPORT_FORMATS else "png"
+    ext = dest_path.suffix.lower()
+    if ext == ".svg":
+        return dest_path, "svg"
+    if ext == ".png":
+        return dest_path, "png"
+    return dest_path.with_name(f"{dest_path.name}.{fmt}"), fmt
+
+
 def export_qr_file(
     text: str,
     dest: str | Path,
     ec_level: str = "M",
     size: int = 1024,
     style: QrStyle | None = None,
-) -> None:
-    dest_path = Path(dest)
-    ext = dest_path.suffix.lower()
-    if ext == ".svg":
+    fmt: str | None = None,
+) -> Path:
+    if fmt is not None:
+        dest_path, resolved_fmt = normalize_export_path(dest, fmt)
+    else:
+        dest_path = Path(dest)
+        resolved_fmt = "svg" if dest_path.suffix.lower() == ".svg" else "png"
+    if resolved_fmt == "svg":
         data = render_qr_svg(text, ec_level=ec_level, style=style)
     else:
         data = render_qr_png(text, ec_level=ec_level, size=size, style=style)
     dest_path.write_bytes(data)
+    return dest_path
+
+
+def export_qr_async(
+    text: str,
+    dest: str | Path,
+    ec_level: str,
+    on_done: Callable[[Path | None, str], None],
+    size: int = 1024,
+    style: QrStyle | None = None,
+    fmt: str = "png",
+) -> None:
+    def worker() -> None:
+        try:
+            saved = export_qr_file(
+                text,
+                dest,
+                ec_level=ec_level,
+                size=size,
+                style=style,
+                fmt=fmt,
+            )
+            GLib.idle_add(on_done, saved, "")
+        except FileNotFoundError:
+            GLib.idle_add(on_done, None, "The zxing-cpp package is required for generation.")
+        except subprocess.TimeoutExpired:
+            GLib.idle_add(on_done, None, "QR code export timed out.")
+        except (OSError, ValueError, RuntimeError) as error:
+            GLib.idle_add(on_done, None, str(error))
+
+    threading.Thread(target=worker, daemon=True).start()
 
 
 def generate_qr_async(

@@ -163,7 +163,20 @@ class CameraScanner:
         self._running = False
         self._decoding = False
         self._last_decode = 0.0
+        self._pending_frame: tuple[bytearray, int, int, int] | None = None
+        self._frame_scheduled = False
         self._lock = threading.Lock()
+
+    @staticmethod
+    def _make_surface(
+        raw: bytearray, width: int, height: int, stride: int
+    ) -> cairo.ImageSurface:
+        surface = cairo.ImageSurface.create_for_data(
+            raw, cairo.FORMAT_RGB24, width, height, stride
+        )
+        # Keep a reference to the backing bytearray alive on the surface object.
+        surface._backing_buffer = raw  # type: ignore[attr-defined]
+        return surface
 
     @property
     def active(self) -> bool:
@@ -267,7 +280,10 @@ class CameraScanner:
         return True, ""
 
     def stop(self) -> None:
-        self._running = False
+        with self._lock:
+            self._running = False
+            self._pending_frame = None
+            self._frame_scheduled = False
         pipeline = self._pipeline
         self._pipeline = None
         if pipeline is not None:
@@ -324,47 +340,70 @@ class CameraScanner:
         finally:
             buf.unmap(map_info)
 
-        surface = cairo.ImageSurface.create_for_data(raw, cairo.FORMAT_RGB24, width, height, stride)
-        # Keep a reference to the backing bytearray alive on the surface object.
-        surface._backing_buffer = raw  # type: ignore[attr-defined]
-        GLib.idle_add(self._deliver_frame, surface)
-
         now = time.monotonic()
+        decode_raw: bytearray | None = None
         with self._lock:
+            if not self._running:
+                return Gst.FlowReturn.OK
+            self._pending_frame = (raw, width, height, stride)
+            schedule_ui = not self._frame_scheduled
+            if schedule_ui:
+                self._frame_scheduled = True
             should_decode = not self._decoding and (now - self._last_decode) >= 0.35
             if should_decode:
                 self._decoding = True
                 self._last_decode = now
+                decode_raw = bytearray(raw)
 
-        if should_decode:
+        if schedule_ui:
+            GLib.idle_add(self._deliver_pending_frame)
+
+        if decode_raw is not None:
             threading.Thread(
                 target=self._decode_frame_worker,
-                args=(surface,),
+                args=(decode_raw, width, height, stride),
                 daemon=True,
             ).start()
 
         return Gst.FlowReturn.OK
 
-    def _deliver_frame(self, surface: cairo.ImageSurface) -> bool:
-        if self._running:
-            self._on_frame(surface)
+    def _deliver_pending_frame(self) -> bool:
+        with self._lock:
+            self._frame_scheduled = False
+            frame = self._pending_frame
+            self._pending_frame = None
+            running = self._running
+        if running and frame is not None:
+            raw, width, height, stride = frame
+            self._on_frame(self._make_surface(raw, width, height, stride))
         return False
 
-    def _decode_frame_worker(self, surface: cairo.ImageSurface) -> None:
+    def _decode_frame_worker(
+        self, raw: bytearray, width: int, height: int, stride: int
+    ) -> None:
         try:
+            surface = self._make_surface(raw, width, height, stride)
             buf = io.BytesIO()
             surface.write_to_png(buf)
+            del surface
             results = decode_image(buf.getvalue())
             if results and self._running:
-                GLib.idle_add(self._deliver_detection, surface, results)
+                GLib.idle_add(self._deliver_detection, raw, width, height, stride, results)
         except Exception:
             pass
         finally:
             with self._lock:
                 self._decoding = False
 
-    def _deliver_detection(self, surface: cairo.ImageSurface, results: list[Result]) -> bool:
+    def _deliver_detection(
+        self,
+        raw: bytearray,
+        width: int,
+        height: int,
+        stride: int,
+        results: list[Result],
+    ) -> bool:
         if self._running:
             self.stop()
-            self._on_detected(surface, results)
+            self._on_detected(self._make_surface(raw, width, height, stride), results)
         return False

@@ -23,7 +23,7 @@ from generator import (
     MODULE_STYLES,
     QrStyle,
     build_wifi_payload,
-    export_qr_file,
+    export_qr_async,
     generate_qr_async,
 )
 from scan_view import ScanView
@@ -304,11 +304,13 @@ class Window(Adw.ApplicationWindow):
 
         self.selector_model = Gtk.StringList()
         self.selector_row = Adw.ComboRow(title="Detected QR Codes", model=self.selector_model)
+        self.selector_row.set_use_markup(False)
         self.selector_row.set_visible(False)
         self.selector_row.connect("notify::selected", self._on_selector_changed)
         self.result_group.add(self.selector_row)
 
         self.status_row = Adw.ActionRow(title="Result", subtitle="")
+        self.status_row.set_use_markup(False)
         self.status_row.set_activatable(False)
 
         self.status_icon_stack = Gtk.Stack()
@@ -630,8 +632,9 @@ class Window(Adw.ApplicationWindow):
 
         self.favicon_row = Adw.ActionRow(
             title="Website Icon",
-            subtitle="Enter a URL to fetch its icon automatically",
+            subtitle="Enter a public URL to fetch its icon automatically",
         )
+        self.favicon_row.set_use_markup(False)
         self.favicon_row.set_visible(False)
         self.favicon_reload_btn = Gtk.Button(icon_name="view-refresh-symbolic")
         self.favicon_reload_btn.set_valign(Gtk.Align.CENTER)
@@ -644,6 +647,7 @@ class Window(Adw.ApplicationWindow):
             title="Custom Image",
             subtitle="No file selected",
         )
+        self.custom_logo_row.set_use_markup(False)
         self.custom_logo_row.set_visible(False)
         choose_logo_btn = Gtk.Button()
         choose_logo_btn.set_child(Adw.ButtonContent(icon_name="document-open-symbolic", label="Choose…"))
@@ -674,6 +678,14 @@ class Window(Adw.ApplicationWindow):
         self.ec_row.set_selected(1)
         self.ec_row.connect("notify::selected", self._on_gen_input_changed)
         params_group.add(self.ec_row)
+
+        self.export_format_row = Adw.ComboRow(
+            title="Export Format",
+            subtitle="File format used when saving",
+            model=Gtk.StringList.new(["PNG Image (1024 px)", "SVG Vector"]),
+        )
+        self.export_format_row.set_selected(0)
+        params_group.add(self.export_format_row)
         body.append(params_group)
 
         clamp.set_child(body)
@@ -1008,8 +1020,8 @@ class Window(Adw.ApplicationWindow):
         return self.results[index]
 
     def _set_status(self, title: str, subtitle: str, kind: str) -> None:
-        self.status_row.set_title(GLib.markup_escape_text(title))
-        self.status_row.set_subtitle(GLib.markup_escape_text(subtitle))
+        self.status_row.set_title(title)
+        self.status_row.set_subtitle(subtitle)
 
         for css in ("accent", "success", "error"):
             self.status_icon.remove_css_class(css)
@@ -1383,7 +1395,7 @@ class Window(Adw.ApplicationWindow):
         if not domain:
             self._favicon_domain = ""
             self._favicon_png = None
-            self.favicon_row.set_subtitle("Enter a URL to fetch its icon automatically")
+            self.favicon_row.set_subtitle("Enter a public URL to fetch its icon automatically")
             self._update_ec_subtitle()
             self._schedule_qr_generation()
             return
@@ -1528,10 +1540,14 @@ class Window(Adw.ApplicationWindow):
         self._actions["copy-qr"].set_enabled(ready and on_create)
         self._actions["scan-generated"].set_enabled(ready and on_create)
 
+    def _current_export_format(self) -> str:
+        return "svg" if self.export_format_row.get_selected() == 1 else "png"
+
     def _on_save_qr_action(self, _action, _param) -> None:
         if not self._gen_payload:
             return
-        dialog = Gtk.FileDialog(title="Save QR Code", initial_name="qr-code.png")
+        fmt = self._current_export_format()
+        dialog = Gtk.FileDialog(title="Save QR Code", initial_name=f"qr-code.{fmt}")
 
         png_filter = Gtk.FileFilter()
         png_filter.set_name("PNG Image (*.png)")
@@ -1545,7 +1561,7 @@ class Window(Adw.ApplicationWindow):
         filters.append(png_filter)
         filters.append(svg_filter)
         dialog.set_filters(filters)
-        dialog.set_default_filter(png_filter)
+        dialog.set_default_filter(svg_filter if fmt == "svg" else png_filter)
         dialog.save(self, None, self._on_save_qr_chosen)
 
     def _on_save_qr_chosen(self, dialog: Gtk.FileDialog, result: Gio.AsyncResult) -> None:
@@ -1558,17 +1574,22 @@ class Window(Adw.ApplicationWindow):
         path = file.get_path()
         if not path:
             return
-        try:
-            export_qr_file(
-                self._gen_payload,
-                path,
-                ec_level=self._current_ec_level(),
-                size=1024,
-                style=self._current_qr_style(),
-            )
-            self._show_toast(f"Saved {Path(path).name}")
-        except (OSError, ValueError) as error:
-            self._show_toast(str(error))
+        export_qr_async(
+            self._gen_payload,
+            path,
+            ec_level=self._current_ec_level(),
+            on_done=self._on_qr_exported,
+            size=1024,
+            style=self._current_qr_style(),
+            fmt=self._current_export_format(),
+        )
+
+    def _on_qr_exported(self, saved_path: Path | None, error: str) -> bool:
+        if error or saved_path is None:
+            self._show_toast(error or "Could not save QR code")
+        else:
+            self._show_toast(f"Saved {saved_path.name}")
+        return False
 
     def _on_copy_qr_action(self, _action, _param) -> None:
         if not self._gen_png_bytes:
