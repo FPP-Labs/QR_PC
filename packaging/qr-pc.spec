@@ -2,7 +2,7 @@
 %global debug_package %{nil}
 
 Name:           qr-pc
-Version:        1.0.2
+Version:        1.0.3
 Release:        1
 Summary:        Scan and create styled QR codes with a GNOME Libadwaita interface
 License:        MIT

@@ -69,6 +69,18 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="1.0.3" date="2026-12-25">
+      <description>
+        <p>Bug-fix release improving stability, export handling, and privacy:</p>
+        <ul>
+          <li>Fixed thread safety in live webcam scanning by isolating Cairo surfaces per thread and coalescing UI frames</li>
+          <li>Disabled Pango markup on dynamic rows so special characters in filenames and subtitles render safely</li>
+          <li>Made PNG/SVG QR export asynchronous with an Export Format selector and automatic file extension handling</li>
+          <li>Blocked IP literals and private/local hostnames from website favicon lookups and bounded the favicon cache</li>
+          <li>Hashed logo bytes in style preview cache keys to prevent collisions</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.0.2" date="2026-12-20">
       <description>
         <p>Aligned Application ID to io.github.fpp_labs.QR_PC to match the repository URL for Flathub verification.</p>

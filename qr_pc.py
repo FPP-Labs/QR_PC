@@ -33,7 +33,7 @@ from style_picker import StylePickerDialog, render_preview_texture_async
 
 APP_ID = "io.github.fpp_labs.QR_PC"
 APP_NAME = "QR PC"
-APP_VERSION = "1.0.2"
+APP_VERSION = "1.0.3"
 APP_ICON = "io.github.fpp_labs.QR_PC"
 APP_SYMBOLIC_ICON = "io.github.fpp_labs.QR_PC-symbolic"
 MIN_SCAN_MS = 750

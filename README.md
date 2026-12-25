@@ -71,7 +71,7 @@ Pre-built packages (`.pkg.tar.zst`, `.deb`, `.rpm`) are available on the [Releas
 
 Install a pre-built Arch package archive:
 ```bash
-sudo pacman -U qr-pc-1.0.2-1-any.pkg.tar.zst
+sudo pacman -U qr-pc-1.0.3-1-any.pkg.tar.zst
 ```
 
 Or build directly from this repository:
@@ -82,17 +82,17 @@ makepkg -si
 ### Debian / Ubuntu / Linux Mint (`.deb`)
 
 ```bash
-sudo apt install ./qr-pc_1.0.2-1_all.deb
+sudo apt install ./qr-pc_1.0.3-1_all.deb
 ```
 
 ### Fedora / openSUSE / RHEL (`.rpm`)
 
 ```bash
 # Fedora
-sudo dnf install ./qr-pc-1.0.2-1.noarch.rpm
+sudo dnf install ./qr-pc-1.0.3-1.noarch.rpm
 
 # openSUSE
-sudo zypper install ./qr-pc-1.0.2-1.noarch.rpm
+sudo zypper install ./qr-pc-1.0.3-1.noarch.rpm
 ```
 
 ### Run from Source

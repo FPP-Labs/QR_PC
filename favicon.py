@@ -13,7 +13,7 @@ gi.require_version("GdkPixbuf", "2.0")
 gi.require_version("GLib", "2.0")
 from gi.repository import GdkPixbuf, GLib
 
-_USER_AGENT = "QR-PC/1.0.2 (+https://github.com/FPP-Labs/QR_PC)"
+_USER_AGENT = "QR-PC/1.0.3 (+https://github.com/FPP-Labs/QR_PC)"
 _MAX_DOWNLOAD_BYTES = 2 * 1024 * 1024
 _MAX_CACHE_ENTRIES = 64
 _LOCAL_SUFFIXES = (
