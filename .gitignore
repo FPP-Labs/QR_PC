@@ -6,3 +6,5 @@ __pycache__/
 *.pkg.tar.*
 *.deb
 *.rpm
+macos/.build/
+macos/.swiftpm/

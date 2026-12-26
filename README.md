@@ -1,8 +1,9 @@
 <div align="center">
   <img src="io.github.fpp_labs.QR_PC.svg" width="112" height="112" alt="QR PC Icon" />
   <h1>QR PC</h1>
-  <p><strong>A native GNOME desktop app to scan and design custom QR codes offline.</strong></p>
+  <p><strong>Scan and design QR codes offline on GNOME and macOS.</strong></p>
   <p>
+    <img src="https://img.shields.io/badge/macOS-14%2B-222222?style=flat-square" alt="macOS 14+" />
     <img src="https://img.shields.io/badge/GTK-4-3584e4?style=flat-square" alt="GTK 4" />
     <img src="https://img.shields.io/badge/Libadwaita-GNOME%20HIG-1c71d8?style=flat-square" alt="Libadwaita" />
     <img src="https://img.shields.io/badge/Engine-ZXing--C%2B%2B-26a269?style=flat-square" alt="ZXing" />
@@ -12,7 +13,29 @@
 
 ---
 
-## Screenshots
+## macOS
+
+The native SwiftUI app uses Vision for scanning, Core Image for generation and AVFoundation for the camera. It requires macOS 14 or newer. Build with Swift 6 and the macOS SDK from the repository root.
+
+```bash
+swift test --package-path macos
+./macos/build-app.sh
+open "dist/QR PC.app"
+```
+
+The build produces a locally signed app and a ZIP for the build machine’s architecture in `dist/`. The app is ad hoc signed and has not been notarized by Apple. Launch the app bundle for camera support. macOS may request permission for Camera or Screen & System Audio Recording when you use those features.
+
+<table>
+  <tr>
+    <td width="55%"><img src="screenshots/macos-create.png" alt="macOS editor with an Ocean Teal QR code and a caption" /></td>
+    <td><img src="screenshots/macos-scan.png" alt="macOS scanner with two codes and a selected link" /></td>
+  </tr>
+</table>
+
+- **Scan** (`⌘1`) opens images from Finder, file drop, Open (`⌘O`) or Paste (`⌘V`). Capture a region with `⌘⇧S` or start the camera with `⌘K`. Select a highlighted code to copy its contents (`⌘⇧C`) or open a web link (`⌘Return`). Press `Esc` to clear.
+- **Create** (`⌘2`) accepts text, URLs and Wi-Fi settings. Pick styles from the galleries, verify the preview with **Test Scan**, then copy the image or save a PNG or SVG with `⌘S`. Custom images are embedded in SVG as PNG data. Choose **Website Favicon** and click **Fetch Icon** to request an icon over HTTPS from the displayed host. The request excludes the URL path and query.
+
+## GNOME screenshots
 
 <table>
   <tr>
@@ -39,7 +62,7 @@
 
 ---
 
-## Features
+## GNOME features
 
 ### Scan (`Alt+1`)
 - **Multiple input sources**: drag and drop images anywhere in the window, open files (`Ctrl+O`), paste screenshots from the clipboard (`Ctrl+V`), capture a screen region interactively (`Ctrl+Shift+S`), or scan live with a webcam (`Ctrl+K`).
@@ -63,7 +86,7 @@
 
 ---
 
-## Installation
+## Linux installation
 
 Pre-built packages (`.pkg.tar.zst`, `.deb`, `.rpm`) are available on the [Releases](https://github.com/FPP-Labs/QR_PC/releases) page.
 
@@ -111,7 +134,7 @@ Optional packages for screen capture and live camera scanning: `libportal-gtk4`,
 
 ---
 
-## Building Packages
+## Building Linux packages
 
 Build `.deb`, `.rpm`, and Arch `.pkg.tar.zst` packages (plus `SHA256SUMS`) into `dist/`:
 
@@ -123,7 +146,7 @@ Requires `makepkg`, `dpkg-deb` (`dpkg`), and `rpmbuild` (`rpm-tools`).
 
 ---
 
-## Keyboard Shortcuts
+## GNOME keyboard shortcuts
 
 | Shortcut | Action |
 | --- | --- |
