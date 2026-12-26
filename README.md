@@ -15,7 +15,9 @@
 
 ## macOS
 
-The native SwiftUI app uses Vision for scanning, Core Image for generation and AVFoundation for the camera. It requires macOS 14 or newer. Build with Swift 6 and the macOS SDK from the repository root.
+[Download QR PC for macOS (DMG)](https://github.com/FPP-Labs/QR_PC/releases/download/v1.0.4/QR-PC-macOS-arm64.dmg) for Apple Silicon with macOS 14 or newer. Open the disk image and drag **QR PC** into **Applications**. The app is ad hoc signed and has not been notarized by Apple.
+
+The native SwiftUI app uses Vision for scanning, Core Image for generation and AVFoundation for the camera. To build from source, use Swift 6 and the macOS SDK from the repository root.
 
 ```bash
 swift test --package-path macos
@@ -23,7 +25,7 @@ swift test --package-path macos
 open "dist/QR PC.app"
 ```
 
-The build produces a locally signed app and a ZIP for the build machine’s architecture in `dist/`. The app is ad hoc signed and has not been notarized by Apple. Launch the app bundle for camera support. macOS may request permission for Camera or Screen & System Audio Recording when you use those features.
+The build produces a locally signed app and a ZIP for the build machine’s architecture in `dist/`. Launch the app bundle for camera support. macOS may request permission for Camera or Screen & System Audio Recording when you use those features.
 
 <table>
   <tr>
@@ -88,7 +90,7 @@ The build produces a locally signed app and a ZIP for the build machine’s arch
 
 ## Linux installation
 
-Pre-built packages (`.pkg.tar.zst`, `.deb`, `.rpm`) are available on the [Releases](https://github.com/FPP-Labs/QR_PC/releases) page.
+Pre-built packages (`.pkg.tar.zst`, `.deb`, `.rpm`) are available on the [v1.0.3 Linux release](https://github.com/FPP-Labs/QR_PC/releases/tag/v1.0.3).
 
 ### Arch Linux (`.pkg.tar.zst` or `makepkg`)
 

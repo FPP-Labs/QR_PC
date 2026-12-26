@@ -12,7 +12,7 @@ public actor FaviconFetcher {
 
     private let maxEntries = 64
     private let maxDownloadBytes = 2 * 1024 * 1024
-    private let userAgent = "QR-PC-macOS/1.0.3 (+https://github.com/FPP-Labs/QR_PC)"
+    private let userAgent = "QR-PC-macOS/1.0.4 (+https://github.com/FPP-Labs/QR_PC)"
     private var cache: [String: Data] = [:]
     private var order: [String] = []
 
