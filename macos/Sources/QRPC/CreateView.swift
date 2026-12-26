@@ -6,6 +6,7 @@ struct CreateView: View {
 
     var body: some View {
         let input = model.request
+        let domain = model.domain
         HStack(spacing: 0) {
             Form {
                 content
@@ -28,6 +29,7 @@ struct CreateView: View {
                 .background(.background)
         }
         .task(id: input) { await model.update(input) }
+        .task(id: domain) { await model.fetchIcon(for: domain) }
         .sheet(item: $gallery) { StyleGallery(gallery: $0, model: model) }
     }
 
@@ -103,9 +105,12 @@ struct CreateView: View {
                     HStack {
                         Text(domain).lineLimit(1).truncationMode(.middle)
                         Spacer()
-                        if model.fetching { ProgressView().controlSize(.small) }
-                        Button("Fetch Icon") { Task { await model.fetchIcon() } }
-                            .disabled(model.fetching)
+                        if case .loading = model.faviconStatus {
+                            ProgressView().controlSize(.small).accessibilityLabel("Loading website icon")
+                        }
+                    }
+                    if case .unavailable = model.faviconStatus {
+                        Text("No icon found at this address.").foregroundStyle(.secondary)
                     }
                 } else {
                     Text("Enter a website address in Text / URL.").foregroundStyle(.secondary)

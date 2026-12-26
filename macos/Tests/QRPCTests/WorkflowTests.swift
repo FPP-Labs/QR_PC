@@ -144,3 +144,33 @@ private func checkView(_ view: some View, name: String, width: CGFloat = 940, he
     let raster = try #require(image.tiffRepresentation)
     #expect(try QRScanner.decode(data: raster).first?.text == qrPreviewURL)
 }
+
+@MainActor
+@Test func automaticFaviconTracksCurrentHost() async {
+    let model = CreateController()
+    model.text = "https://example.org/private?token=secret"
+    await model.fetchIcon(for: model.domain) { _ in
+        Issue.record("Favicon lookup must be opt-in")
+        return nil
+    }
+    model.logo = .favicon
+    let icon = Data([1, 2, 3])
+    await model.fetchIcon(for: model.domain) { host in
+        #expect(host == "example.org")
+        return icon
+    }
+    #expect(model.request.style.logoPNG == icon)
+    model.text = "https://example.org/another"
+    #expect(model.request.style.logoPNG == icon)
+
+    model.text = "https://example.net/"
+    #expect(model.request.style.logoPNG == nil)
+    await model.fetchIcon(for: model.domain) { host in
+        #expect(host == "example.net")
+        return nil
+    }
+    guard case .unavailable = model.faviconStatus else {
+        Issue.record("A failed lookup must show the unavailable status")
+        return
+    }
+}

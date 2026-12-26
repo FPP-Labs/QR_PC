@@ -30,6 +30,11 @@ enum ExportFormat: String, CaseIterable {
 
 @MainActor @Observable
 final class CreateController {
+    enum FaviconStatus {
+        case loading
+        case loaded(Data)
+        case unavailable
+    }
     var preset = CreatePreset.text
     var text = ""
     var ssid = ""
@@ -46,8 +51,7 @@ final class CreateController {
     var logo = LogoMode.none
     var format = ExportFormat.png
     private(set) var customLogo: Data?
-    private(set) var fetching = false
-    private var favicon: (domain: String, data: Data)?
+    private var favicon: (domain: String, status: FaviconStatus)?
     private var rendered: (request: RenderRequest, result: RenderedQR)?
     private(set) var error: String?
     private(set) var message: String?
@@ -58,6 +62,11 @@ final class CreateController {
         return FaviconFetcher.extractDomain(from: text)
     }
 
+    var faviconStatus: FaviconStatus? {
+        guard let domain else { return nil }
+        return favicon?.domain == domain ? favicon?.status : .loading
+    }
+
     var request: RenderRequest {
         let payload = preset == .text ? text.trimmingCharacters(in: .whitespacesAndNewlines)
             : buildWifiPayload(ssid: ssid, password: password, security: security, hidden: hidden)
@@ -66,7 +75,7 @@ final class CreateController {
         case .wifi: current.logoWifi = true
         case .custom: current.logoPNG = customLogo
         case .favicon:
-            if let domain, favicon?.domain == domain { current.logoPNG = favicon?.data }
+            if case .loaded(let data) = faviconStatus { current.logoPNG = data }
         case .none: break
         }
         return RenderRequest(text: payload, level: current.hasLogo ? .H : correction, style: current)
@@ -110,14 +119,19 @@ final class CreateController {
         customLogo = data
     }
 
-    func fetchIcon() async {
-        guard let domain, !fetching else { return }
-        fetching = true
-        defer { fetching = false }
-        let data = await FaviconFetcher.shared.fetch(domain: domain, force: favicon?.domain == domain)
-        guard self.domain == domain else { return }
-        if let data { favicon = (domain, data) }
-        else { message = "No icon found at \(domain)." }
+    func fetchIcon(for domain: String?, fetch: @Sendable (String) async -> Data? = {
+        await FaviconFetcher.shared.fetch(domain: $0)
+    }) async {
+        guard let domain, self.domain == domain, !Task.isCancelled else { return }
+        if case .loaded = faviconStatus { return }
+        favicon = (domain, .loading)
+        do {
+            try await Task.sleep(for: .milliseconds(400))
+        } catch { return }
+        guard self.domain == domain, !Task.isCancelled else { return }
+        let data = await fetch(domain)
+        guard self.domain == domain, !Task.isCancelled else { return }
+        favicon = (domain, data.map(FaviconStatus.loaded) ?? .unavailable)
     }
 
     func copyImage() {

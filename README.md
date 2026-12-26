@@ -33,7 +33,7 @@ The build produces a locally signed app and a ZIP for the build machine’s arch
 </table>
 
 - **Scan** (`⌘1`) opens images from Finder, file drop, Open (`⌘O`) or Paste (`⌘V`). Capture a region with `⌘⇧S` or start the camera with `⌘K`. Select a highlighted code to copy its contents (`⌘⇧C`) or open a web link (`⌘Return`). Press `Esc` to clear.
-- **Create** (`⌘2`) accepts text, URLs and Wi-Fi settings. Pick styles from the galleries, verify the preview with **Test Scan**, then copy the image or save a PNG or SVG with `⌘S`. Custom images are embedded in SVG as PNG data. Choose **Website Favicon** and click **Fetch Icon** to request an icon over HTTPS from the displayed host. The request excludes the URL path and query.
+- **Create** (`⌘2`) accepts text, URLs and Wi-Fi settings. Pick styles from the galleries, verify the preview with **Test Scan**, then copy the image or save a PNG or SVG with `⌘S`. Custom images are embedded in SVG as PNG data. Choose **Website Favicon** to load an icon automatically over HTTPS from the displayed host after a short pause in typing. The request excludes the URL path and query.
 
 ## GNOME screenshots
 
